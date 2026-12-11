@@ -1,7 +1,7 @@
 /**
  * Contract of the ports service: which ports on this machine are taken right now and which
  * program holds them. Read-only; the service reads the operating system's socket table
- * (`netstat`), it does not probe ports.
+ * (`netstat`, on Linux `ss`), it does not probe ports.
  */
 import { z } from 'zod'
 
@@ -15,15 +15,19 @@ export const listenerSchema = z.object({
   addresses: z.array(z.string()),
   /** `all`: every interface, `loopback`: this machine only, `interface`: specific addresses. */
   scope: z.enum(['all', 'loopback', 'interface']),
+  /** `null` when the OS does not tell (Linux without root: sockets of other users). */
   pid: z.number().int().min(0).nullable(),
   /**
-   * Program name: the file name of `path` (macOS), else as `netstat` (cut to 16 characters) or
-   * `tasklist` (Windows) reports it.
+   * Program name: the file name of `path` (macOS, Linux), else as `netstat` (cut to 16
+   * characters), `ss` (15) or `tasklist` (Windows) reports it.
    */
   process: z.string().nullable(),
-  /** Executable as `ps` reports it (macOS), usually the full path; `null` on Windows. */
+  /**
+   * Executable: as `ps` reports it (macOS, usually the full path), `/proc/<pid>/exe` (Linux, own
+   * processes only); `null` on Windows.
+   */
   path: z.string().nullable(),
-  /** Owner of the process (macOS); `null` on Windows. */
+  /** Owner of the process (macOS, Linux); `null` on Windows. */
   user: z.string().nullable(),
   /**
    * Set when the port belongs to Docker: a running container publishes it, or a Docker process

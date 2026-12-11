@@ -1,4 +1,7 @@
-# Plan: Tricorder – Luna-Desktop-Client (Electron) mit Client-Diensten
+# Plan: LUNA Desktop (früher Tricorder) – Luna-Desktop-Client (Electron) mit Client-Diensten
+
+> Seit 2026-12-11 heißt die App **LUNA Desktop** (`openspec/changes/rename-luna-desktop`).
+> Dieser Plan nennt sie noch mit ihrem damaligen Namen „Tricorder“.
 
 ## Kontext
 
@@ -10,7 +13,7 @@
 
 Weitere Vorgaben:
 
-- Läuft auf **macOS und Windows**.
+- Läuft auf **macOS und Windows**; Linux (`.deb`) kam später dazu, siehe `docs/plan-builds.md`.
 - Dienste sind **fest eingebaut und modular**.
 - UI im **Luna-Design-System (Luna Console, LCARS)**.
 - Patrick will **selbst Einträge anlegen** können.

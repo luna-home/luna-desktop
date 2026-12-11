@@ -1,0 +1,109 @@
+{
+  "kicker": "Notes",
+  "board": {
+    "title": "Board",
+    "list": "Cards by column",
+    "filter": "Label filter",
+    "all": "All"
+  },
+  "columns": {
+    "new": "New",
+    "doing": "In progress",
+    "blocked": "Blocked",
+    "done": "Done",
+    "info": "Info"
+  },
+  "colors": {
+    "cream": "Cream",
+    "orange": "Orange",
+    "peach": "Peach",
+    "lavender": "Lavender",
+    "mauve": "Mauve"
+  },
+  "card": {
+    "open": "Open card {title}",
+    "link": "Link",
+    "read": "Read",
+    "due": "Due {when}",
+    "overdue": "Overdue {when}"
+  },
+  "actions": {
+    "newTask": "New card",
+    "newInfo": "New info",
+    "archive": "Archive",
+    "save": "Save",
+    "cancel": "Cancel",
+    "back": "Board",
+    "openUrl": "Open link",
+    "markRead": "Read",
+    "markUnread": "Unread",
+    "toArchive": "Archive",
+    "remove": "Delete",
+    "confirmRemove": "Confirm delete",
+    "restore": "Restore"
+  },
+  "form": {
+    "newTask": "New card",
+    "newInfo": "New info",
+    "edit": "Card",
+    "title": "Title",
+    "note": "Note",
+    "label": "Label",
+    "url": "Link",
+    "due": "Due",
+    "color": "Colour",
+    "column": "Column",
+    "move": "Move",
+    "moved": "Moved to {column}",
+    "titleRequired": "Title missing",
+    "invalidUrl": "Only http or https links",
+    "tooLong": "Too long",
+    "conflict": "Card was changed elsewhere: current state loaded, try again",
+    "notFound": "Card not found, maybe archived or deleted"
+  },
+  "archive": {
+    "title": "Archive",
+    "empty": "Archive empty",
+    "emptyHint": "Archived cards show up here",
+    "archivedAt": "Archived"
+  },
+  "setup": {
+    "serverMissing": {
+      "title": "Notes: server missing",
+      "fix": "Enter the notes-api address, then save"
+    },
+    "forbidden": {
+      "title": "Notes: no access",
+      "fix": "Account is not in the group /luna/portal-users: sign out in the avatar menu and sign in with another account"
+    },
+    "server": "Server",
+    "serverHint": "Address without path, e.g. https://notes.example.org",
+    "source": {
+      "env": "from NOTES_API_URL",
+      "settings": "from the settings"
+    },
+    "save": "Save",
+    "changeServer": "Change server",
+    "invalidServer": "Only an http(s) address without path",
+    "tokenRejected": {
+      "title": "Notes: login rejected",
+      "fix": "notes-api does not accept the app login: sign out in the avatar menu and sign in again, else check the login server of notes-api"
+    },
+    "signedOut": {
+      "title": "Notes: not signed in",
+      "fix": "Sign in to LUNA Desktop"
+    }
+  },
+  "offline": {
+    "title": "Notes offline",
+    "fix": "Check the connection to jupiter, then check again",
+    "readonly": "Read only: state of {time}"
+  },
+  "reasons": {
+    "serverMissing": "No server address set",
+    "forbidden": "Account has no access",
+    "unreachable": "Server unreachable",
+    "signedOut": "Not signed in",
+    "tokenRejected": "Login rejected"
+  }
+}

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="146" height="146" viewBox="0 0 146 146">
+  <defs>
+    <radialGradient id="moonBody" cx="40%" cy="34%" r="72%">
+      <stop offset="0%" stop-color="#F4F7FC"></stop>
+      <stop offset="42%" stop-color="#D7DEEA"></stop>
+      <stop offset="72%" stop-color="#A9B4C6"></stop>
+      <stop offset="100%" stop-color="#7987A0"></stop>
+    </radialGradient>
+    <radialGradient id="moonTerm" cx="50%" cy="50%" r="52%">
+      <stop offset="60%" stop-color="#000" stop-opacity="0"></stop>
+      <stop offset="100%" stop-color="#0A1020" stop-opacity=".62"></stop>
+    </radialGradient>
+    <radialGradient id="craterSh" cx="38%" cy="34%" r="66%">
+      <stop offset="0%" stop-color="#7C8798" stop-opacity=".9"></stop>
+      <stop offset="100%" stop-color="#C7CFDC" stop-opacity="0"></stop>
+    </radialGradient>
+    <clipPath id="moonClip"><circle cx="73" cy="73" r="70"></circle></clipPath>
+  </defs>
+  <circle cx="73" cy="73" r="70" fill="url(#moonBody)"></circle>
+  <g clip-path="url(#moonClip)" fill="url(#craterSh)">
+    <circle cx="52" cy="46" r="13"></circle>
+    <circle cx="95" cy="62" r="9"></circle>
+    <circle cx="63" cy="92" r="15"></circle>
+    <circle cx="102" cy="98" r="7"></circle>
+    <circle cx="38" cy="82" r="6.5"></circle>
+    <circle cx="84" cy="38" r="5"></circle>
+    <circle cx="46" cy="112" r="5.5"></circle>
+    <circle cx="112" cy="46" r="4"></circle>
+    <circle cx="30" cy="60" r="4.5"></circle>
+    <circle cx="78" cy="112" r="4"></circle>
+  </g>
+  <g clip-path="url(#moonClip)" fill="#EEF2F8" opacity=".55">
+    <circle cx="49.5" cy="43.5" r="9"></circle>
+    <circle cx="60" cy="88" r="10.5"></circle>
+    <circle cx="93" cy="59.5" r="6"></circle>
+  </g>
+  <circle cx="73" cy="73" r="70" fill="url(#moonTerm)"></circle>
+  <circle cx="73" cy="73" r="70" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1"></circle>
+</svg>

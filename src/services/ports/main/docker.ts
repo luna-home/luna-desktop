@@ -4,12 +4,13 @@
  * shows `com.docker.backend`.
  */
 
-/** Processes that hold ports for Docker containers (Docker Desktop, the Linux proxy, WSL). */
+/** Processes that hold ports for Docker containers (Docker Desktop, the Linux proxy, rootless Docker, WSL). */
 const DOCKER_PROCESSES = new Set([
   'com.docker.backend',
   'com.docker.vpnkit',
   'vpnkit',
   'docker-proxy',
+  'rootlesskit',
   'wslrelay',
 ])
 

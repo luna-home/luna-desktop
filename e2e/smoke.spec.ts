@@ -6,13 +6,13 @@ test('the app opens a window with the Luna Console frame', async () => {
   const { app, close } = await launchApp()
   try {
     const page = await app.firstWindow()
-    await expect(page).toHaveTitle('Tricorder')
+    await expect(page).toHaveTitle('LUNA Desktop')
     await expect(page.locator('.lc-panel')).toBeVisible()
     const bridge = await page.evaluate(() => {
       const api = (globalThis as { tricorder?: Record<string, unknown> }).tricorder
       return api ? Object.keys(api).sort() : []
     })
-    expect(bridge).toEqual(['invoke', 'locale', 'on', 'platform', 'services', 'settings'])
+    expect(bridge).toEqual(['auth', 'invoke', 'locale', 'on', 'platform', 'services', 'settings'])
   } finally {
     await close()
   }

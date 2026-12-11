@@ -1,6 +1,7 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { localeFromArgv, pickLocale } from '@shared/locale'
 import type { ServiceInfo, ServiceState } from '@shared/service'
@@ -9,10 +10,17 @@ import de from '../../renderer/locales/de.json'
 import { parseEnv } from '../app-env'
 
 import { MAIN_MESSAGES } from '../i18n'
-import { DEV_USER_DATA_NAME, resolveUserData, startedHidden } from '../paths'
+import {
+  adoptLegacySettings,
+  DEV_USER_DATA_NAME,
+  legacyUserDataCandidates,
+  resolveUserData,
+  startedHidden,
+} from '../paths'
 import { serviceNames, serviceSources } from '../services'
 import { buildTrayMenu, trayTooltip } from '../tray-menu'
 import { isAppUrl, isExternalUrl } from '../urls'
+import { tempDir } from './helpers'
 
 const info = (id: string, state: ServiceState): ServiceInfo => ({
   id,
@@ -80,7 +88,7 @@ describe('tray menu', () => {
   it('names services that need attention in the tooltip', () => {
     expect(
       trayTooltip([info('logbuch', 'error'), info('mqtt', 'online')], name, MAIN_MESSAGES.en),
-    ).toBe('Tricorder\nLOGBUCH · Error')
+    ).toBe('LUNA Desktop\nLOGBUCH · Error')
   })
 })
 
@@ -116,6 +124,42 @@ describe('env', () => {
     expect(result.message).toContain('TRICORDER_USER_DATA')
     expect(result.message).toContain('must be an absolute path')
   })
+
+  it('accepts an http(s) server URL for NOTES_API_URL and drops a trailing slash', () => {
+    expect(parseEnv({ NOTES_API_URL: ' ' })).toEqual({ ok: true, env: {} })
+    expect(parseEnv({ NOTES_API_URL: 'http://127.0.0.1:3080/' })).toEqual({
+      ok: true,
+      env: { NOTES_API_URL: 'http://127.0.0.1:3080' },
+    })
+    for (const bad of ['notes.example.org', 'ftp://x.example', 'https://x.example/api']) {
+      expect(parseEnv({ NOTES_API_URL: bad })).toEqual({
+        ok: false,
+        message: expect.stringContaining('NOTES_API_URL'),
+      })
+    }
+  })
+
+  it('accepts an http(s) issuer URL with path for LUNA_AUTH_ISSUER and drops a trailing slash', () => {
+    expect(parseEnv({ LUNA_AUTH_ISSUER: '' })).toEqual({ ok: true, env: {} })
+    expect(parseEnv({ LUNA_AUTH_ISSUER: ' https://auth.example.org/realms/luna/ ' })).toEqual({
+      ok: true,
+      env: { LUNA_AUTH_ISSUER: 'https://auth.example.org/realms/luna' },
+    })
+    expect(parseEnv({ LUNA_AUTH_ISSUER: 'http://127.0.0.1:4000' })).toEqual({
+      ok: true,
+      env: { LUNA_AUTH_ISSUER: 'http://127.0.0.1:4000' },
+    })
+    for (const bad of [
+      'auth.example.org/realms/luna',
+      'ftp://auth.example.org/realms/luna',
+      'https://auth.example.org/realms/luna?x=1',
+    ]) {
+      expect(parseEnv({ LUNA_AUTH_ISSUER: bad })).toEqual({
+        ok: false,
+        message: expect.stringContaining('LUNA_AUTH_ISSUER'),
+      })
+    }
+  })
 })
 
 describe('paths', () => {
@@ -136,10 +180,86 @@ describe('paths', () => {
     expect(resolveUserData(base)).toBeUndefined()
   })
 
+  it('uses its own dev folder, apart from the Tricorder one', () => {
+    expect(DEV_USER_DATA_NAME).toBe('LUNA Desktop Dev')
+  })
+
+  it('looks for Tricorder settings only when no folder was chosen explicitly', () => {
+    expect(legacyUserDataCandidates(base)).toEqual([
+      join('/appdata', 'Tricorder'),
+      join('/appdata', 'tricorder'),
+    ])
+    expect(legacyUserDataCandidates({ ...base, isPackaged: false })).toEqual([
+      join('/appdata', 'Tricorder Dev'),
+    ])
+    expect(legacyUserDataCandidates({ ...base, env: { TRICORDER_USER_DATA: '/tmp/ud' } })).toEqual(
+      [],
+    )
+    expect(legacyUserDataCandidates({ ...base, argv: ['--user-data-dir=/x'] })).toEqual([])
+  })
+
   it('starts hidden when opened at login', () => {
     expect(startedHidden([], true)).toBe(true)
     expect(startedHidden(['app.exe', '--hidden'], false)).toBe(true)
     expect(startedHidden(['app.exe'], false)).toBe(false)
+  })
+})
+
+describe('adopting Tricorder settings', () => {
+  const temp = tempDir()
+  afterEach(() => temp.cleanup())
+
+  const folder = (name: string, settings?: string) => {
+    const dir = join(temp.dir, name)
+    mkdirSync(dir, { recursive: true })
+    if (settings !== undefined) writeFileSync(join(dir, 'settings.json'), settings)
+    return dir
+  }
+  const read = (dir: string) => readFileSync(join(dir, 'settings.json'), 'utf8')
+  const old = '{"version":1,"app":{"theme":"portal","autostart":true},"services":{}}'
+
+  it('copies settings.json once and leaves the old file alone', () => {
+    const from = folder('old', old)
+    const userData = join(temp.dir, 'new')
+    expect(adoptLegacySettings(userData, [from])).toEqual({ kind: 'adopted', from })
+    expect(read(userData)).toBe(old)
+    expect(read(from)).toBe(old)
+
+    writeFileSync(join(from, 'settings.json'), '{"changed":true}')
+    expect(adoptLegacySettings(userData, [from])).toEqual({ kind: 'present' })
+    expect(read(userData)).toBe(old)
+  })
+
+  it('never overwrites settings the new folder already has', () => {
+    const from = folder('old', old)
+    const userData = folder('new', '{"mine":true}')
+    expect(adoptLegacySettings(userData, [from])).toEqual({ kind: 'present' })
+    expect(read(userData)).toBe('{"mine":true}')
+  })
+
+  it('takes the first candidate that has settings', () => {
+    const empty = folder('first')
+    const second = folder('second', '{"second":true}')
+    const third = folder('third', '{"third":true}')
+    const userData = join(temp.dir, 'new')
+    expect(adoptLegacySettings(userData, [empty, second, third])).toEqual({
+      kind: 'adopted',
+      from: second,
+    })
+    expect(read(userData)).toBe('{"second":true}')
+  })
+
+  it('does nothing without an old folder', () => {
+    const userData = join(temp.dir, 'new')
+    expect(adoptLegacySettings(userData, [join(temp.dir, 'missing')])).toEqual({ kind: 'none' })
+    expect(adoptLegacySettings(userData, [])).toEqual({ kind: 'none' })
+  })
+
+  it('copies even a broken file; the settings store moves it aside later', () => {
+    const from = folder('old', '{broken')
+    const userData = join(temp.dir, 'new')
+    expect(adoptLegacySettings(userData, [from]).kind).toBe('adopted')
+    expect(read(userData)).toBe('{broken')
   })
 })
 

@@ -2,6 +2,7 @@
  * `window.tricorder`: the only bridge between renderer and main, exposed by the preload.
  * No Node APIs reach the renderer. Type-only module.
  */
+import type { AuthStatus } from './auth'
 import type {
   ArgsFor,
   EventName,
@@ -16,13 +17,30 @@ import type { IpcResult } from './ipc'
 import type { Locale } from './locale'
 import type { ServiceRegistry } from './registry'
 import type { ServiceInfo, ServiceStatus } from './service'
+import type { Theme } from './theme'
 
 export type Unsubscribe = () => void
 
 /** Settings of the app itself, not of a service. Stored in the `app` section of `settings.json`. */
 export interface AppSettings {
-  /** Start Tricorder at login, hidden in the tray. Off by default; only applied in a packaged app. */
+  /** Start LUNA Desktop at login, hidden in the tray. Off by default; only applied in a packaged app. */
   autostart: boolean
+  /** Look of the window: Luna Console (default) or the portal look, see `@shared/theme`. */
+  theme: Theme
+  /** Login server set in the app (OpenID Connect issuer); unset: variable or build default. */
+  authIssuer?: string
+}
+
+/** The app's login, see `@shared/auth`. Every call resolves to the new status. */
+export interface AuthBridge {
+  state(): Promise<IpcResult<AuthStatus>>
+  /** Opens the login in the system browser; resolves once it ended (failure: `reason`). */
+  login(): Promise<IpcResult<AuthStatus>>
+  logout(): Promise<IpcResult<AuthStatus>>
+  /** Saves the login server in the app settings (`invalid-input` for a bad URL). */
+  setIssuer(url: string): Promise<IpcResult<AuthStatus>>
+  /** Every change of the login, also one started elsewhere (expired, logged out). */
+  onChange(listener: (status: AuthStatus) => void): Unsubscribe
 }
 
 /** Untyped shape, as implemented by the preload. */
@@ -37,6 +55,7 @@ export interface TricorderBridge {
     list(): Promise<ServiceInfo[]>
     onStatus(listener: (status: ServiceStatus) => void): Unsubscribe
   }
+  auth: AuthBridge
   settings: {
     get(service: string): Promise<IpcResult<unknown>>
     set(service: string, patch: unknown): Promise<IpcResult<unknown>>
@@ -67,6 +86,7 @@ export interface TricorderApi<R extends ServiceRegistry> {
     listener: (data: EventPayload<ContractOf<R, S>, E>) => void,
   ): Unsubscribe
   services: TricorderBridge['services']
+  auth: AuthBridge
   settings: {
     get<S extends keyof R & string>(service: S): Promise<IpcResult<SettingsOf<ContractOf<R, S>>>>
     set<S extends keyof R & string>(

@@ -34,6 +34,7 @@ describe('preload', () => {
   it('exposes exactly window.tricorder with the shared API', () => {
     expect([...electron.exposed.keys()]).toEqual(['tricorder'])
     expect(Object.keys(bridge).sort()).toEqual([
+      'auth',
       'invoke',
       'locale',
       'on',
@@ -43,6 +44,13 @@ describe('preload', () => {
     ])
     expect(Object.keys(bridge.services).sort()).toEqual(['list', 'onStatus'])
     expect(Object.keys(bridge.settings).sort()).toEqual(['app', 'get', 'set'])
+    expect(Object.keys(bridge.auth).sort()).toEqual([
+      'login',
+      'logout',
+      'onChange',
+      'setIssuer',
+      'state',
+    ])
     expect(bridge.platform).toBe(process.platform)
     // No --tricorder-locale= under Vitest: the project default.
     expect(bridge.locale).toBe('de')
@@ -56,6 +64,10 @@ describe('preload', () => {
     await bridge.settings.app.get()
     await bridge.settings.app.set({ autostart: true })
     await bridge.services.list()
+    await bridge.auth.state()
+    await bridge.auth.login()
+    await bridge.auth.logout()
+    await bridge.auth.setIssuer('https://auth.example.org/realms/x')
     expect(electron.invoke.mock.calls).toEqual([
       ['svc:logbuch:projects', undefined],
       [HOST_CHANNELS.settingsGet, 'logbuch'],
@@ -63,6 +75,10 @@ describe('preload', () => {
       [HOST_CHANNELS.appSettingsGet],
       [HOST_CHANNELS.appSettingsSet, { autostart: true }],
       [HOST_CHANNELS.servicesList],
+      [HOST_CHANNELS.authState],
+      [HOST_CHANNELS.authLogin],
+      [HOST_CHANNELS.authLogout],
+      [HOST_CHANNELS.authSetIssuer, 'https://auth.example.org/realms/x'],
     ])
   })
 
@@ -95,5 +111,7 @@ describe('preload', () => {
 
     bridge.services.onStatus(listener)
     expect(electron.on).toHaveBeenLastCalledWith(HOST_CHANNELS.serviceStatus, expect.any(Function))
+    bridge.auth.onChange(listener)
+    expect(electron.on).toHaveBeenLastCalledWith(HOST_CHANNELS.authChanged, expect.any(Function))
   })
 })

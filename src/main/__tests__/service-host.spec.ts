@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
+import { AuthRequiredError } from '@shared/auth'
 import { defineContract } from '@shared/contract'
 import { defineService, type ServiceContext } from '@shared/define-service'
 import { HOST_CHANNELS, serviceEventChannel, serviceMethodChannel } from '@shared/ipc'
@@ -458,6 +459,30 @@ describe('ServiceHost', () => {
         throw new Error('no notifications')
       })
       expect(() => ctx.notify('a', 'b')).not.toThrow()
+    })
+
+    it('auth gives user and token, reports changes and stops reporting on stop', async () => {
+      let ctx!: Ctx
+      const seen: (string | null)[] = []
+      await host.start([
+        working('alpha', (c) => {
+          ctx = c
+          c.auth.onChange((user) => seen.push(user?.username ?? null))
+        }),
+      ])
+      expect(ctx.auth.user()).toBeNull()
+      await expect(ctx.auth.accessToken()).rejects.toBeInstanceOf(AuthRequiredError)
+
+      env.auth.signIn()
+      expect(ctx.auth.user()).toMatchObject({ username: 'ada' })
+      expect(await ctx.auth.accessToken()).toBe('token-1')
+      env.auth.signOut()
+      expect(seen).toEqual(['ada', null])
+
+      await host.stop()
+      expect(env.auth.listeners.size).toBe(0)
+      env.auth.signIn()
+      expect(seen).toEqual(['ada', null])
     })
 
     it('a stopped service ignores further context calls', async () => {

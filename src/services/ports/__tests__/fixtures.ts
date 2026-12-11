@@ -68,3 +68,28 @@ dns-1\t127.0.0.1:1053->53/udp
 range-1\t0.0.0.0:7000-7001->9000-9001/tcp
 idle-1\t
 `
+
+// `ss -H -lntup` in debian:bookworm (iproute2 6.1) as an unprivileged user: only its own sockets
+// carry `users:`. Edited in: a socket shared by two processes (nginx master and worker), a
+// connected UDP socket (ESTAB) and a link-local IPv6 socket bound to an interface.
+export const LINUX_SS = `udp UNCONN 0      0         0.0.0.0:5353 0.0.0.0:*
+udp UNCONN 0      0       127.0.0.1:5355 0.0.0.0:* users:(("python3",pid=3253,fd=10))
+udp UNCONN 0      0               *:5354       *:*
+udp ESTAB  0      0      10.0.0.5:41234 1.1.1.1:53 users:(("python3",pid=3253,fd=12))
+tcp LISTEN 0      128     127.0.0.1:8003 0.0.0.0:* users:(("python3",pid=3253,fd=6))
+tcp LISTEN 0      128       0.0.0.0:9000 0.0.0.0:* users:(("python3",pid=3258,fd=3))
+tcp LISTEN 0      128    0.0.0.0%lo:8005 0.0.0.0:*
+tcp LISTEN 0      511       0.0.0.0:80 0.0.0.0:* users:(("nginx",pid=812,fd=6),("nginx",pid=811,fd=6))
+tcp LISTEN 0      128       0.0.0.0:7000 0.0.0.0:* users:(("python3",pid=3255,fd=4),("python3",pid=3255,fd=3))
+tcp LISTEN 0      128          [::]:8002    [::]:* users:(("python3",pid=3253,fd=5))
+tcp LISTEN 0      128             *:8001       *:* users:(("python3",pid=3253,fd=4))
+tcp LISTEN 0      128         [::1]:8004    [::]:* users:(("python3",pid=3253,fd=7))
+tcp LISTEN 0      128 [fe80::1]%eth0:8006    [::]:*
+`
+
+// `ps -o pid=,user=,comm= -p ...` (procps-ng): `comm` is the name cut to 15 characters.
+export const LINUX_PS = ` 3253 luna     python3
+ 3255 luna     python3
+ 3258 luna     python3
+  811 root     nginx
+`

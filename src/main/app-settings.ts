@@ -3,12 +3,23 @@ import { z } from 'zod'
 import type { AppSettings } from '@shared/api'
 import type { ServiceLogger } from '@shared/define-service'
 import { HOST_CHANNELS } from '@shared/ipc'
+import { DEFAULT_THEME, THEMES } from '@shared/theme'
 
+import { ISSUER_URL_MESSAGE, ISSUER_URL_PATTERN, normalizeIssuer } from './app-env'
 import { errorMessage, fail, ok, type IpcRegistrar } from './service-host'
 import { SettingsValidationError, ValidatedSection, type SettingsStore } from './settings-store'
 
 export const appSettingsSchema = z.object({
   autostart: z.boolean().default(false),
+  theme: z.enum(THEMES).default(DEFAULT_THEME),
+  /** Login server (OpenID Connect issuer); `LUNA_AUTH_ISSUER` wins, the build default follows. */
+  authIssuer: z
+    .string()
+    .transform(normalizeIssuer)
+    .refine((value) => value === undefined || ISSUER_URL_PATTERN.test(value), {
+      message: ISSUER_URL_MESSAGE,
+    })
+    .optional(),
 }) satisfies z.ZodType<AppSettings, unknown>
 
 /** The OS side of the autostart setting; `app.setLoginItemSettings` in production. */

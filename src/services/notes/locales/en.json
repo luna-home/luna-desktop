@@ -1,0 +1,8 @@
+{
+  "name": "Notes",
+  "main": {
+    "due": "Due {when}",
+    "manyTitle": "Notes due",
+    "many": "{count} cards are due"
+  }
+}

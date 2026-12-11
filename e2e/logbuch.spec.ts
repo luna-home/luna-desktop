@@ -20,8 +20,8 @@ test('logbuch: open topics, new entry, live CLI entry, two-tap done', async () =
     const page = await app.firstWindow()
 
     // Start page: frame, clock, logbuch tile and its live status.
-    await expect(page).toHaveTitle('Tricorder')
-    await expect(page.locator('.lc-panel__title')).toHaveText(/tricorder/i)
+    await expect(page).toHaveTitle('LUNA Desktop')
+    await expect(page.locator('.lc-panel__title')).toHaveText(/luna desktop/i)
     await expect(page.locator('.lc-panel__clock')).toHaveText(/^\d{2}:\d{2}$/)
     const status = page.getByRole('region', { name: 'Status' }).locator('.lc-readout')
     await expect(status.filter({ hasText: 'Logbuch' }).locator('.lc-readout__value')).toHaveText(

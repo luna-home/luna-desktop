@@ -16,11 +16,22 @@ export const alias = {
   '@services': dir('./src/services'),
 }
 
+// The login server built into the app: LUNA_AUTH_ISSUER_DEFAULT, set only in .env.prod, so a
+// local or test build never ships the local Keycloak. Only the main build gets it; at run time
+// LUNA_AUTH_ISSUER and the app setting win. Release builds: `LUNA_ENV=prod direnv exec . pnpm build:mac`.
+const buildIssuer = process.env.LUNA_AUTH_ISSUER_DEFAULT?.trim().replace(/\/+$/, '') ?? ''
+if (buildIssuer && !/^https?:\/\/[^/?#\s]+(\/[^?#\s]*)?$/.test(buildIssuer)) {
+  throw new Error(
+    `LUNA_AUTH_ISSUER_DEFAULT must be an http(s) URL of an OpenID Connect issuer: ${buildIssuer}`,
+  )
+}
+
 // No .env files: direnv loads .env.$LUNA_ENV into the process (see .envrc).
 export default defineConfig({
   main: {
     envDir: false,
     resolve: { alias },
+    define: { __LUNA_AUTH_ISSUER__: JSON.stringify(buildIssuer) },
   },
   preload: {
     envDir: false,

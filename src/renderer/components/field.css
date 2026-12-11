@@ -104,3 +104,7 @@ textarea.lc-field__control {
   background: var(--color-lcars-orange);
   color: var(--color-lcars-ink);
 }
+/* Date-time inputs: the browser's own picker icon in the dark scheme, readable on the ground. */
+input.lc-field__control[type='datetime-local'] {
+  color-scheme: dark;
+}

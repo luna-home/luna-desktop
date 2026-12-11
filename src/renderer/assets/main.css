@@ -3,6 +3,8 @@
 @import '../design/luna-console/components.css';
 @import './type.css';
 @import './density.css';
+@import '../design/luna-portal/tokens.css';
+@import './portal.css';
 
 #app {
   height: 100dvh;
@@ -14,7 +16,24 @@
 .app-shell[data-platform='darwin'] .lc-panel__upper-bar,
 .app-shell[data-platform='darwin'] .lc-panel__header,
 .app-shell[data-platform='darwin'] .lc-panel__title,
-.app-shell[data-platform='darwin'] .app-shell__drag {
+.app-shell[data-platform='darwin'] .app-shell__drag,
+.app-shell[data-platform='darwin'] .portal-shell__header {
   -webkit-app-region: drag;
   app-region: drag;
+}
+/* Portal theme: the header pill is the drag handle; its buttons stay clickable and it starts
+   right of the traffic lights. */
+.app-shell[data-platform='darwin'] .portal-shell__header button {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.app-shell[data-platform='darwin'] .portal-shell__header {
+  /* 56px: width of the three macOS window buttons (a platform constant, not a design size). */
+  margin-left: calc(var(--space-8) + 56px);
+}
+
+/* Console theme, signed in: the avatar overlays the frame's top right corner (App.vue), so the
+   title moves left by the avatar's width (AccountAvatar: 1.5 option heights) plus a gap. */
+.app-shell[data-account] .lc-panel__title {
+  padding-right: calc(1.5 * var(--option-height) + 2 * var(--space-3));
 }

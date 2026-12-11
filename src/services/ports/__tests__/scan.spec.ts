@@ -6,6 +6,8 @@ import {
   DARWIN_TCP,
   DARWIN_UDP,
   DOCKER_PS,
+  LINUX_PS,
+  LINUX_SS,
   WIN32_NETSTAT_EN,
   WIN32_TASKLIST,
 } from './fixtures'
@@ -172,7 +174,55 @@ describe('scanPorts', () => {
     expect(timeouts).toEqual([DOCKER_TIMEOUT_MS])
   })
 
+  it('linux: user from ps, path from /proc for own processes, the rest from ss', async () => {
+    const run = fakeRunner({ 'ss -H -lntup': LINUX_SS, ps: LINUX_PS })
+    const exes: Record<number, string> = {
+      3253: '/usr/bin/python3.11',
+      3258: '/usr/bin/python3.11',
+    }
+    const listeners = await scanPorts('linux', run, async (pid) => exes[pid] ?? null)
+    expect(
+      listeners.map(({ protocol, port, pid, process, user, scope }) =>
+        [protocol, port, pid, process, user, scope].join(' '),
+      ),
+    ).toEqual([
+      'tcp 80 811 nginx root all',
+      'tcp 80 812 nginx  all',
+      'udp 5353    all',
+      'udp 5354    all',
+      'udp 5355 3253 python3.11 luna loopback',
+      'tcp 7000 3255 python3 luna all',
+      'tcp 8001 3253 python3.11 luna all',
+      'tcp 8002 3253 python3.11 luna all',
+      'tcp 8003 3253 python3.11 luna loopback',
+      'tcp 8004 3253 python3.11 luna loopback',
+      'tcp 8005    interface',
+      'tcp 8006    interface',
+      'tcp 9000 3258 python3.11 luna all',
+    ])
+    expect(listeners.find(({ port }) => port === 9000)?.path).toBe('/usr/bin/python3.11')
+    expect(listeners.find(({ port }) => port === 7000)?.path).toBeNull()
+    expect(run.calls).toContain('ps -o pid=,user=,comm= -p 811,812,3253,3255,3258')
+  })
+
+  it('linux: the Docker CLI is looked up in the usual places', async () => {
+    const run = fakeRunner({ 'ss -H -lntup': LINUX_SS, '/snap/bin/docker': DOCKER_PS })
+    const listeners = await scanPorts('linux', run, async () => null)
+    expect(listeners.filter(({ port }) => port === 80)).toHaveLength(2)
+    expect(run.calls.filter((call) => call.includes('docker '))).toEqual([
+      '/usr/bin/docker ps --format {{.Names}}\t{{.Ports}}',
+      '/usr/local/bin/docker ps --format {{.Names}}\t{{.Ports}}',
+      '/snap/bin/docker ps --format {{.Names}}\t{{.Ports}}',
+    ])
+  })
+
+  it('linux: a failing ss fails the call', async () => {
+    await expect(scanPorts('linux', fakeRunner({}))).rejects.toThrow('spawn ss ENOENT')
+  })
+
   it('rejects other platforms', async () => {
-    await expect(scanPorts('linux', fakeRunner({}))).rejects.toThrow('unsupported platform: linux')
+    await expect(scanPorts('freebsd', fakeRunner({}))).rejects.toThrow(
+      'unsupported platform: freebsd',
+    )
   })
 })

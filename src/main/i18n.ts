@@ -15,6 +15,8 @@ export interface MainMessages {
   noServices: string
   state: Record<ServiceState, string>
   envInvalid: string
+  /** Browser tab after the login redirect. */
+  loginPage: { done: string; failed: string }
 }
 
 type RendererMessages = typeof de
@@ -27,6 +29,7 @@ function mainMessages(messages: RendererMessages): MainMessages {
     noServices: messages.tray.noServices,
     state: messages.serviceState,
     envInvalid: messages.startup.envInvalid,
+    loginPage: messages.auth.page,
   }
 }
 

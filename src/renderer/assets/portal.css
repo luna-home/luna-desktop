@@ -1,0 +1,320 @@
+/*
+ * Portal theme (docs/plan-portal-theme.md). Re-skins the Luna Console classes when
+ * `data-theme="portal"` hangs on <html>; app and service code stay theme-free. Loaded after
+ * density.css, so sizes still come from the density variables. Colour, font and shape change
+ * here, plus the alignment and padding a glass pill or card needs. The frame itself is
+ * PortalShell.vue.
+ *
+ * Colour roles: the Console variables keep their role (orange = values, lavender = labels,
+ * cream = secondary, ink = text on a shape) and get portal values, so scoped service CSS that
+ * reads them follows along. Shapes (.lc-bg-*) turn into glass tinted with an accent.
+ */
+
+:root[data-theme='portal'] {
+  color-scheme: dark;
+
+  --font-lcars: var(--font-portal-sans);
+
+  --color-lcars-ground: var(--color-luna-bg);
+  --color-lcars-ink: var(--color-luna-bright);
+  --color-lcars-orange: var(--color-luna-bright);
+  --color-lcars-cream: var(--color-luna-subtle);
+  --color-lcars-lavender: var(--color-luna-muted);
+  --color-lcars-mauve: var(--color-luna-violet);
+  --color-lcars-peach: var(--color-luna-cyan);
+  --color-lcars-red: var(--color-luna-offline);
+  --color-lcars-armed: var(--color-luna-offline);
+  --color-lcars-online: var(--color-luna-online);
+  --color-lcars-inactive: var(--color-luna-dim);
+  --color-lcars-muted: color-mix(in srgb, var(--color-luna-offline) 35%, transparent);
+  --color-lcars-empty: var(--glass-fill-strong);
+  --color-lcars-divider: var(--glass-border);
+
+  /* Accent per Console colour name, for tinted glass shapes. */
+  --accent-orange: var(--color-luna-orange);
+  --accent-cream: var(--color-luna-subtle);
+  --accent-lavender: var(--color-luna-blue);
+  --accent-mauve: var(--color-luna-violet);
+  --accent-peach: var(--color-luna-cyan);
+  --accent-red: var(--color-luna-offline);
+  --accent-armed: var(--color-luna-offline);
+  --accent-inactive: rgba(255, 255, 255, 0.5);
+
+  background: var(--color-luna-bg);
+}
+
+:root[data-theme='portal'] body {
+  background: var(--color-luna-bg);
+  color: var(--color-luna-text);
+  font-family: var(--font-portal-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 1. Text: mixed case; labels and kickers become small spaced capitals. */
+:root[data-theme='portal'] .lc-btn,
+:root[data-theme='portal'] .lc-option,
+:root[data-theme='portal'] .lc-tile,
+:root[data-theme='portal'] .lc-chip,
+:root[data-theme='portal'] .lc-field__control::placeholder {
+  text-transform: none;
+}
+:root[data-theme='portal'] .lc-type-label.lc-text-lavender,
+:root[data-theme='portal'] .lc-readout__label,
+:root[data-theme='portal'] .lc-field__label,
+:root[data-theme='portal'] .lc-type-code {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:root[data-theme='portal'] .lc-type-readout,
+:root[data-theme='portal'] .lc-readout__value,
+:root[data-theme='portal'] .lc-notice__title {
+  font-family: var(--font-portal-display);
+  letter-spacing: 0.01em;
+}
+:root[data-theme='portal'] .lc-readout__value--text {
+  font-family: var(--font-portal-sans);
+}
+
+/* 2. Shapes: glass tinted with the accent of their Console colour, light text, label centred
+   left instead of bottom-right. */
+:root[data-theme='portal'] .lc-bg-orange {
+  --accent: var(--accent-orange);
+}
+:root[data-theme='portal'] .lc-bg-cream {
+  --accent: var(--accent-cream);
+}
+:root[data-theme='portal'] .lc-bg-lavender {
+  --accent: var(--accent-lavender);
+}
+:root[data-theme='portal'] .lc-bg-mauve {
+  --accent: var(--accent-mauve);
+}
+:root[data-theme='portal'] .lc-bg-peach {
+  --accent: var(--accent-peach);
+}
+:root[data-theme='portal'] .lc-bg-red {
+  --accent: var(--accent-red);
+}
+:root[data-theme='portal'] .lc-bg-armed {
+  --accent: var(--accent-armed);
+}
+:root[data-theme='portal'] .lc-bg-inactive {
+  --accent: var(--accent-inactive);
+}
+:root[data-theme='portal']
+  :is(
+    .lc-bg-orange,
+    .lc-bg-cream,
+    .lc-bg-lavender,
+    .lc-bg-mauve,
+    .lc-bg-peach,
+    .lc-bg-red,
+    .lc-bg-armed,
+    .lc-bg-inactive
+  ) {
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--color-luna-bright);
+}
+
+:root[data-theme='portal'] :is(.lc-btn, .lc-option, .lc-tile, .lc-chip) {
+  align-items: center;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+:root[data-theme='portal'] :is(.lc-btn, .lc-option, .lc-tile, .lc-chip):hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent, var(--color-luna-blue)) 55%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent, var(--color-luna-blue)) 28%, transparent);
+}
+:root[data-theme='portal'] :is(.lc-btn, .lc-option, .lc-tile, .lc-chip):active {
+  filter: brightness(1.15);
+}
+:root[data-theme='portal']
+  :is(
+    .lc-btn,
+    .lc-option,
+    .lc-tile,
+    .lc-chip,
+    .lc-field__control,
+    .lc-field__option
+  ):focus-visible {
+  outline: 2px solid var(--color-luna-link);
+  outline-offset: 2px;
+}
+
+/* Pressed, selected, current: the primary gradient of the portal's login button. */
+:root[data-theme='portal']
+  :is(
+    .lc-chip[aria-pressed='true'],
+    .lc-chip[aria-checked='true'],
+    .lc-chip[aria-current='page'],
+    .lc-option[aria-pressed='true'],
+    .lc-field__option[aria-selected='true']
+  ) {
+  border-color: transparent;
+  background: var(--gradient-primary);
+  box-shadow: var(--glow-primary);
+  color: #fff;
+}
+
+/* Two taps: armed glows red instead of turning red. */
+:root[data-theme='portal'] .lc-tile[data-armed='true'],
+:root[data-theme='portal'] .lc-bg-armed {
+  border-color: color-mix(in srgb, var(--color-luna-offline) 70%, transparent);
+  background: color-mix(in srgb, var(--color-luna-offline) 18%, transparent);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--color-luna-offline) 40%, transparent);
+}
+
+/* Chips and control rows: glass pills, centred label (a control row splits into single pills). */
+:root[data-theme='portal'] :is(.lc-chip, .lc-btn) {
+  justify-content: center;
+  padding: 0 var(--space-4-5);
+  border-radius: 999px;
+}
+:root[data-theme='portal'] .lc-chip {
+  font-weight: 500;
+}
+:root[data-theme='portal']
+  .lc-chip.lc-bg-inactive:not([aria-pressed='true'], [aria-checked='true'], [aria-current='page']) {
+  color: var(--color-luna-subtle);
+}
+
+:root[data-theme='portal'] .lc-btn {
+  font-family: var(--font-portal-display);
+  font-weight: 600;
+}
+
+/* Options and suggestions: glass pills. */
+:root[data-theme='portal'] .lc-option,
+:root[data-theme='portal'] .lc-field__option {
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-fill);
+  color: var(--color-luna-subtle);
+}
+
+/* Command tiles: the portal's service cards. */
+:root[data-theme='portal'] .lc-tile {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  border-color: var(--glass-border);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    var(--glass-fill);
+  font-family: var(--font-portal-display);
+  font-weight: 600;
+  white-space: normal;
+  text-align: left;
+}
+:root[data-theme='portal'] .lc-tile:hover:not(:disabled) {
+  transform: translateY(-5px);
+  box-shadow: var(--glow-card-hover);
+}
+:root[data-theme='portal'] .lc-tile:disabled {
+  opacity: 0.45;
+}
+:root[data-theme='portal'] .lc-tile__code {
+  top: var(--space-3);
+  left: var(--space-5);
+  color: var(--accent);
+  font-family: var(--font-portal-sans);
+}
+
+/* Readouts: glass row, label left, value right. */
+:root[data-theme='portal'] .lc-readout {
+  align-items: center;
+  height: auto;
+  min-height: var(--option-height);
+  padding: var(--space-2) var(--space-4-5);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-icon);
+  background: var(--glass-fill);
+  gap: var(--space-3);
+}
+/* An alert value is mostly a word ("Nicht eingerichtet"): sans and tile size, so it fits the row. */
+:root[data-theme='portal'] .lc-readout__value[data-state='alert'] {
+  font-family: var(--font-portal-sans);
+  font-size: var(--type-tile);
+  text-align: right;
+  color: var(--color-luna-offline);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--color-luna-offline) 45%, transparent);
+}
+
+/* Notices: a glass card with a coloured rim that breathes while the frame is in alert (the
+   header's status dot turns the same colour, see PortalShell.vue). */
+:root[data-theme='portal'] .lc-notice {
+  --notice: var(--color-luna-offline);
+  padding: var(--space-8);
+  border: 1px solid color-mix(in srgb, var(--notice) 45%, transparent);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--notice) 6%, var(--glass-fill));
+  box-shadow: 0 0 40px color-mix(in srgb, var(--notice) 16%, transparent);
+}
+:root[data-theme='portal'] .lc-notice--yellow {
+  --notice: var(--color-luna-warning);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme='portal'] .portal-shell:not([data-mode='normal']) .lc-notice {
+    animation: portal-notice 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes portal-notice {
+  to {
+    box-shadow: 0 0 12px color-mix(in srgb, var(--notice) 6%, transparent);
+  }
+}
+:root[data-theme='portal'] .lc-notice--offline {
+  --notice: var(--color-luna-dim);
+}
+:root[data-theme='portal'] .lc-notice--red .lc-notice__title {
+  color: var(--color-luna-offline);
+}
+:root[data-theme='portal'] .lc-notice--yellow .lc-notice__title {
+  color: var(--color-luna-warning);
+}
+:root[data-theme='portal'] :is(.lc-notice--red, .lc-notice--yellow) .lc-notice__detail {
+  color: var(--color-luna-subtle);
+}
+
+/* 3. Fields: glass inputs, blue rim on focus. */
+:root[data-theme='portal'] .lc-field__control {
+  border: 1px solid var(--glass-border-strong);
+  background: var(--glass-fill);
+  color: var(--color-luna-bright);
+  caret-color: var(--color-luna-cyan);
+}
+:root[data-theme='portal'] input.lc-field__control,
+:root[data-theme='portal'] textarea.lc-field__control {
+  border-radius: var(--radius-icon);
+}
+:root[data-theme='portal'] .lc-field__control:focus-visible {
+  outline: none;
+  border-color: var(--color-luna-blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-luna-blue) 28%, transparent);
+}
+:root[data-theme='portal'] .lc-field__control[aria-invalid='true'] {
+  border-color: var(--color-luna-offline);
+}
+:root[data-theme='portal'] .lc-field__control:disabled {
+  border-color: var(--glass-border);
+  color: var(--color-luna-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme='portal'] :is(.lc-btn, .lc-option, .lc-tile, .lc-chip) {
+    transition: none;
+  }
+  :root[data-theme='portal'] :is(.lc-btn, .lc-option, .lc-tile, .lc-chip):hover:not(:disabled) {
+    transform: none;
+  }
+}

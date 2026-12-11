@@ -1,5 +1,5 @@
-appId: de.kuckelsberg.luna.tricorder
-productName: Tricorder
+appId: de.kuckelsberg.luna.desktop
+productName: LUNA Desktop
 directories:
   output: release/${version}
   buildResources: build
@@ -20,12 +20,41 @@ mac:
   hardenedRuntime: false
   category: public.app-category.developer-tools
 dmg:
-  artifactName: ${productName}-${version}-${arch}.${ext}
+  artifactName: LUNA-Desktop-${version}-${arch}.${ext}
 win:
   target:
     - target: nsis
       arch: [x64]
+linux:
+  target:
+    - target: deb
+      arch: [x64, arm64]
+  executableName: luna-desktop
+  # WM_CLASS = desktopName (package.json), so the window belongs to its .desktop entry.
+  syncDesktopName: true
+  category: Development
+  synopsis: Luna-Desktop-Client
+  # .deb needs a maintainer with an email address.
+  maintainer: Patrick Kuckelsberg <patrick@kuckelsberg.de>
+deb:
+  # electron-builder's default list plus libasound2: Electron links libasound.so.2, and a minimal
+  # system without it fails to start (found in a debian:bookworm smoke test). Ubuntu 24.04's
+  # libasound2t64 provides libasound2. `depends` replaces the default list, so it is spelled out.
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - libasound2
+  # Without AppIndicator GNOME shows no tray icon; recommended, not required.
+  recommends: [libayatana-appindicator3-1]
+  artifactName: LUNA-Desktop-${version}-${arch}.${ext}
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
-  artifactName: ${productName}-Setup-${version}.${ext}
+  artifactName: LUNA-Desktop-Setup-${version}.${ext}

@@ -9,6 +9,7 @@ serves as the Claude Code hook entry point (`logbuch hook <event>`).
 import argparse
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -45,9 +46,23 @@ CREATE TABLE IF NOT EXISTS pins (
     ts TEXT NOT NULL,
     PRIMARY KEY (project, topic)
 );
+CREATE TABLE IF NOT EXISTS recaps (
+    uuid TEXT PRIMARY KEY,               -- uuid of the transcript line, so reading is idempotent
+    ts TEXT NOT NULL,
+    project TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    branch TEXT,
+    cwd TEXT,
+    text TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS recaps_project ON recaps (project, ts);
 """
 # At most this many topics are pinned at once (keys 1-4 in the app).
 MAX_PINS = 4
+# Where Claude Code keeps its session transcripts (`<project>/<session>.jsonl`).
+TRANSCRIPTS_DIR = Path.home() / ".claude" / "projects"
+# Claude Code appends this hint to every recap; it is not part of the recap.
+RECAP_HINT = re.compile(r"\s*\(disable recaps in /config\)\s*$")
 
 
 # --- storage ---------------------------------------------------------------
@@ -82,6 +97,48 @@ def add_entry(project, topic, *, kind="entry", status=None, next_step=None,
         if kind == "done":
             con.execute("DELETE FROM pins WHERE project = ? AND topic = ?", (project, topic))
     return topic
+
+
+def collect_recaps(transcript, fallback_cwd=None):
+    """Store the recaps (`away_summary`) of one transcript; returns how many were new."""
+    rows, projects = [], {}
+    with open(transcript, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if '"away_summary"' not in line:
+                continue
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(rec, dict) or rec.get("type") != "system" \
+                    or rec.get("subtype") != "away_summary":
+                continue
+            text, uuid, ts = rec.get("content"), rec.get("uuid"), rec.get("timestamp")
+            if not (isinstance(text, str) and uuid and ts):
+                continue
+            try:  # Python < 3.11 does not read a trailing "Z".
+                local = datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone()
+            except ValueError:
+                continue
+            cwd = rec.get("cwd") or fallback_cwd
+            if cwd not in projects:
+                projects[cwd] = current_project(cwd)
+            rows.append((uuid, local.isoformat(timespec="seconds"), projects[cwd],
+                         rec.get("sessionId") or Path(transcript).stem, rec.get("gitBranch"),
+                         cwd, RECAP_HINT.sub("", text)))
+    if not rows:
+        return 0
+    with connect() as con:
+        before = con.total_changes
+        con.executemany("INSERT OR IGNORE INTO recaps (uuid, ts, project, session_id, branch,"
+                        " cwd, text) VALUES (?,?,?,?,?,?,?)", rows)
+        return con.total_changes - before
+
+
+def recent_recaps(project, limit):
+    with connect() as con:
+        return con.execute("SELECT * FROM recaps WHERE project = ? ORDER BY ts DESC LIMIT ?",
+                           (project, limit)).fetchall()
 
 
 def open_topics(project=None, limit=None):
@@ -290,6 +347,26 @@ def cmd_loesen(args):
         print(f"Nicht angeheftet: {project} / {topic}")
 
 
+def cmd_recaps(args):
+    if args.einlesen:
+        files = sorted(TRANSCRIPTS_DIR.glob("*/*.jsonl"))
+        new = 0
+        for path in files:
+            try:
+                new += collect_recaps(path)
+            except OSError as e:
+                print(f"Übersprungen: {path}: {e}", file=sys.stderr)
+        print(f"Recaps eingelesen: {new} neu aus {len(files)} Transkripten")
+        return
+    project = args.projekt or current_project()
+    rows = recent_recaps(project, args.n)
+    if not rows:
+        print(f"Keine Recaps für {project}.")
+        return
+    print("\n\n".join(f"■ {r['project']}  ({stamp(r)}, {r['branch'] or '-'})\n"
+                       + label_block("  ", r["text"]) for r in rows))
+
+
 # --- hooks -------------------------------------------------------------------
 
 def log(msg):
@@ -322,6 +399,12 @@ def hook_session_start(data):
     print("\n".join(lines))
 
 
+def hook_user_prompt_submit(data):
+    # Prints nothing: stdout of this hook would become part of the prompt.
+    if data.get("transcript_path"):
+        collect_recaps(data["transcript_path"], data.get("cwd"))
+
+
 def hook_post_compact(data):
     summary = data.get("compact_summary")
     if summary:
@@ -329,10 +412,15 @@ def hook_post_compact(data):
 
 
 def hook_session_end(data):
+    transcript = data.get("transcript_path")
+    if transcript:
+        try:
+            collect_recaps(transcript, data.get("cwd"))
+        except (OSError, sqlite3.Error) as e:  # the summary below must still run
+            log(f"hook session-end: recaps: {type(e).__name__}: {e}")
     # On resume the session goes on elsewhere; nothing ends here.
     if data.get("reason") == "resume":
         return
-    transcript = data.get("transcript_path")
     try:
         if not transcript or Path(transcript).stat().st_size < MIN_TRANSCRIPT_BYTES:
             return
@@ -451,6 +539,7 @@ HOOKS = {
     "session-start": hook_session_start,
     "post-compact": hook_post_compact,
     "session-end": hook_session_end,
+    "user-prompt-submit": hook_user_prompt_submit,
 }
 
 
@@ -509,6 +598,13 @@ def main(argv=None):
     s.add_argument("thema")
     s.add_argument("--projekt")
     s.set_defaults(func=cmd_loesen)
+
+    s = sub.add_parser("recaps", help="Recaps von Claude Code (Zusammenfassung nach einer Pause)")
+    s.add_argument("-n", type=int, default=5, help="höchstens n Recaps (Standard 5)")
+    s.add_argument("--projekt", help="Projekt (Standard: aktuelles Repo bzw. Verzeichnis)")
+    s.add_argument("--einlesen", action="store_true",
+                   help="alle Transkripte unter ~/.claude/projects nach neuen Recaps durchsuchen")
+    s.set_defaults(func=cmd_recaps)
 
     s = sub.add_parser("hook", help="Einstieg für Claude-Code-Hooks")
     s.add_argument("event", choices=sorted(HOOKS))

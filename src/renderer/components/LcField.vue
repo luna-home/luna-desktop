@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 // Single-line text field. With `suggestions` it becomes a combobox: the list filters while
 // typing, arrow keys move, Enter takes the active suggestion, Escape closes. Free text stays
-// allowed.
+// allowed. `type` switches to a URL or a local date-time input (`YYYY-MM-DDTHH:MM`).
 const props = withDefaults(
   defineProps<{
     label: string
@@ -16,6 +16,7 @@ const props = withDefaults(
     suggestions?: readonly string[]
     maxSuggestions?: number
     name?: string
+    type?: 'text' | 'url' | 'datetime-local'
   }>(),
   {
     required: false,
@@ -26,6 +27,7 @@ const props = withDefaults(
     suggestions: () => [],
     maxSuggestions: 6,
     name: undefined,
+    type: 'text',
   },
 )
 
@@ -109,7 +111,7 @@ defineExpose({ focus: () => input.value?.focus() })
       :id="id"
       ref="input"
       class="lc-field__control lc-type-label"
-      type="text"
+      :type="type"
       autocomplete="off"
       :name="name"
       :value="model"
