@@ -1,0 +1,109 @@
+{
+  "kicker": "Notizen",
+  "board": {
+    "title": "Tafel",
+    "list": "Karten nach Spalten",
+    "filter": "Label-Filter",
+    "all": "Alle"
+  },
+  "columns": {
+    "new": "Neu",
+    "doing": "Bearbeitung",
+    "blocked": "Blocked",
+    "done": "Fertig",
+    "info": "Info"
+  },
+  "colors": {
+    "cream": "Creme",
+    "orange": "Orange",
+    "peach": "Pfirsich",
+    "lavender": "Lavendel",
+    "mauve": "Malve"
+  },
+  "card": {
+    "open": "Karte {title} öffnen",
+    "link": "Link",
+    "read": "Gelesen",
+    "due": "Fällig {when}",
+    "overdue": "Überfällig {when}"
+  },
+  "actions": {
+    "newTask": "Neue Karte",
+    "newInfo": "Neue Info",
+    "archive": "Archiv",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "back": "Tafel",
+    "openUrl": "Link öffnen",
+    "markRead": "Gelesen",
+    "markUnread": "Ungelesen",
+    "toArchive": "Archivieren",
+    "remove": "Löschen",
+    "confirmRemove": "Löschen bestätigen",
+    "restore": "Wiederherstellen"
+  },
+  "form": {
+    "newTask": "Neue Karte",
+    "newInfo": "Neue Info",
+    "edit": "Karte",
+    "title": "Titel",
+    "note": "Notiz",
+    "label": "Label",
+    "url": "Link",
+    "due": "Fällig",
+    "color": "Farbe",
+    "column": "Spalte",
+    "move": "Verschieben",
+    "moved": "Nach {column} verschoben",
+    "titleRequired": "Titel fehlt",
+    "invalidUrl": "Nur http- oder https-Links",
+    "tooLong": "Zu lang",
+    "conflict": "Karte wurde woanders geändert: neuer Stand geladen, bitte erneut",
+    "notFound": "Karte nicht gefunden, vielleicht archiviert oder gelöscht"
+  },
+  "archive": {
+    "title": "Archiv",
+    "empty": "Archiv leer",
+    "emptyHint": "Archivierte Karten erscheinen hier",
+    "archivedAt": "Archiviert"
+  },
+  "setup": {
+    "serverMissing": {
+      "title": "Notizen: Server fehlt",
+      "fix": "Adresse von notes-api eintragen, dann speichern"
+    },
+    "forbidden": {
+      "title": "Notizen: Kein Zugriff",
+      "fix": "Konto fehlt in der Gruppe /luna/portal-users: im Avatar-Menü abmelden und mit einem anderen Konto anmelden"
+    },
+    "server": "Server",
+    "serverHint": "Adresse ohne Pfad, z. B. https://notes.example.org",
+    "source": {
+      "env": "aus NOTES_API_URL",
+      "settings": "aus den Einstellungen"
+    },
+    "save": "Speichern",
+    "changeServer": "Server ändern",
+    "invalidServer": "Nur eine http(s)-Adresse ohne Pfad",
+    "tokenRejected": {
+      "title": "Notizen: Anmeldung abgelehnt",
+      "fix": "notes-api nimmt die Anmeldung der App nicht an: im Avatar-Menü abmelden und neu anmelden, sonst den Anmeldeserver von notes-api prüfen"
+    },
+    "signedOut": {
+      "title": "Notizen: nicht angemeldet",
+      "fix": "In LUNA Desktop anmelden"
+    }
+  },
+  "offline": {
+    "title": "Notizen offline",
+    "fix": "Verbindung zu jupiter prüfen, dann erneut prüfen",
+    "readonly": "Nur lesen: Stand {time}"
+  },
+  "reasons": {
+    "serverMissing": "Keine Server-Adresse gesetzt",
+    "forbidden": "Konto hat keinen Zugriff",
+    "unreachable": "Server nicht erreichbar",
+    "signedOut": "Nicht angemeldet",
+    "tokenRejected": "Anmeldung abgelehnt"
+  }
+}

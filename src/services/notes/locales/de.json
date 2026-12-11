@@ -1,0 +1,8 @@
+{
+  "name": "Notizen",
+  "main": {
+    "due": "Fällig {when}",
+    "manyTitle": "Notizen fällig",
+    "many": "{count} Karten sind fällig"
+  }
+}
