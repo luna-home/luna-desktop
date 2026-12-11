@@ -1,0 +1,48 @@
+schema: spec-driven
+
+context: |
+  SPRACHE - Artefakte (proposal, design, specs, tasks) auf Deutsch, wie docs/ und CLAUDE.md.
+  Code, Code-Kommentare und Testnamen auf Englisch. Sichtbare Texte nie hart codiert, immer
+  ueber vue-i18n mit Schluessel in de und en.
+  VERBINDLICH - CLAUDE.md ist die Regelquelle (Dienst-Vertrag, Themes, Tests, Umgebung).
+  docs/plan.md und die docs/plan-*.md sind freigegebene Plaene; Abweichungen brauchen Patricks
+  ausdrueckliches OK.
+  ZWEI THEMES - jede UI existiert in Konsole (Luna Console) und Portal; App- und Dienstcode
+  bleibt theme-frei. Specs beschreiben Verhalten, nicht das Aussehen eines Themes. Destruktive
+  Befehle brauchen zwei Taps.
+  DATEN - nie in die echte ~/.logbuch/logbuch.db schreiben (Tests mit LOGBUCH_DB=<temp>). Der
+  Dienst notes wird nur gegen eine lokale notes-api geprueft, nie gegen jupiter oder das
+  produktive Keycloak.
+  KEINE NAMEN ODER ZUGANGSDATEN - keine echten Hostnamen, IPs oder Secrets in Artefakten.
+  ARBEITSWEISE - nicht committen, pushen oder Branches anlegen ohne ausdrueckliches OK.
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
