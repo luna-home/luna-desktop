@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { parseNetstatDarwin, parsePs } from '../main/darwin'
+import { parseSs } from '../main/linux'
 import { splitHostPort } from '../main/socket'
 import { parseNetstatWin32, parseTasklist } from '../main/win32'
 import {
   DARWIN_PS,
   DARWIN_TCP,
   DARWIN_UDP,
+  LINUX_SS,
   WIN32_NETSTAT_DE,
   WIN32_NETSTAT_EN,
   WIN32_TASKLIST,
@@ -113,5 +115,42 @@ describe('parseTasklist', () => {
     expect(names.get(8812)).toBe('node.exe')
     expect(names.get(2340)).toBe('Spooler "Print".exe')
     expect(names.size).toBe(5)
+  })
+})
+
+describe('parseSs', () => {
+  it('reads listening TCP and bound UDP sockets, with and without a process', () => {
+    const rows = parseSs(LINUX_SS).map(({ protocol, address, port, pid, process }) =>
+      [protocol, address, port, pid, process].join(' '),
+    )
+    expect(rows).toEqual([
+      'udp 0.0.0.0 5353  ',
+      'udp 127.0.0.1 5355 3253 python3',
+      // `*`: a dual-stack IPv6 socket.
+      'udp 0.0.0.0 5354  ',
+      'udp :: 5354  ',
+      'tcp 127.0.0.1 8003 3253 python3',
+      'tcp 0.0.0.0 9000 3258 python3',
+      // Bound to an interface: the suffix stays, it is not every interface.
+      'tcp 0.0.0.0%lo 8005  ',
+      // One socket, two processes; two fds of one process count once.
+      'tcp 0.0.0.0 80 812 nginx',
+      'tcp 0.0.0.0 80 811 nginx',
+      'tcp 0.0.0.0 7000 3255 python3',
+      'tcp :: 8002 3253 python3',
+      'tcp 0.0.0.0 8001 3253 python3',
+      'tcp :: 8001 3253 python3',
+      'tcp ::1 8004 3253 python3',
+      'tcp fe80::1%eth0 8006  ',
+    ])
+  })
+
+  it('skips connected sockets, headers and blank lines', () => {
+    expect(
+      parseSs(
+        'Netid State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\n' +
+          'tcp ESTAB 0 0 10.0.0.5:22 10.0.0.9:51000\n\n',
+      ),
+    ).toEqual([])
   })
 })

@@ -77,6 +77,8 @@ export interface MainWindowOptions {
   locale: Locale
   /** Called on "close": return true to only hide the window (the app stays in the tray). */
   hideOnClose(): boolean
+  /** Linux: window icon for the taskbar and Alt+Tab (macOS and Windows take the bundle's). */
+  icon?: string
 }
 
 export function createMainWindow({
@@ -84,6 +86,7 @@ export function createMainWindow({
   title,
   locale,
   hideOnClose,
+  icon,
 }: MainWindowOptions): BrowserWindow {
   const mac = process.platform === 'darwin'
   const win = new BrowserWindow({
@@ -97,6 +100,7 @@ export function createMainWindow({
     // macOS: the LCARS frame fills the whole window, the traffic lights sit on top of it.
     ...(mac ? { titleBarStyle: 'hiddenInset' as const } : {}),
     autoHideMenuBar: !mac,
+    ...(icon ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,

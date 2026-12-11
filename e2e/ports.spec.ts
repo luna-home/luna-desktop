@@ -14,11 +14,9 @@ test('ports: a server opened by the test shows up live and disappears when it cl
     await page.locator('.lc-tile', { hasText: 'Ports' }).click()
     await expect(page.locator('.page-head__title')).toHaveText('Belegte Ports')
 
-    const row = page
-      .getByRole('list', { name: 'Lauschende Ports' })
-      .locator('.port', {
-        has: page.locator('.port__number', { hasText: String(port).padStart(5, '0') }),
-      })
+    const row = page.getByRole('list', { name: 'Lauschende Ports' }).locator('.port', {
+      has: page.locator('.port__number', { hasText: String(port).padStart(5, '0') }),
+    })
     await expect(row).toHaveCount(1)
     await expect(row.locator('.port__protocol')).toHaveText('TCP')
     await expect(row.locator('.port__scope')).toHaveText('Lokal')

@@ -32,6 +32,12 @@ Betriebssystems. Deshalb heißt der Dienst `ports` (Name „Ports“).
   deshalb eine TCP-Zeile mit Gegenstelle `0.0.0.0:0` / `[::]:0`, unabhängig vom Zustandstext.
   Pfad und Benutzer bleiben unter Windows in v1 `null` (`tasklist /v` bzw. PowerShell wären zu
   langsam für den Live-Takt).
+- **Linux** (nachgetragen 2026-12-04, `docs/plan-builds.md`): `ss -H -lntup` (TCP LISTEN, UDP
+  UNCONN). Ohne root steht `users:(("name",pid=N,fd=M))` nur an den eigenen Sockets, fremde
+  bleiben ohne Programm. `*` ist ein Dual-Stack-Socket (`0.0.0.0` und `::`), ein Suffix
+  `%iface` bleibt an der Adresse. Benutzer aus `ps -o pid=,user=,comm=`, voller Pfad aus
+  `/proc/<pid>/exe`. Docker-CLI unter `/usr/bin`, `/usr/local/bin`, `/snap/bin`. Testdaten
+  aufgenommen in `debian:bookworm` (x64 und arm64).
 - Andere Plattformen: Status `unconfigured`, Grund `unsupported`.
 - Alle Aufrufe über `execFile` (keine Shell), mit Timeout von 5 s.
 
