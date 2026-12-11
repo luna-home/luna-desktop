@@ -185,4 +185,9 @@ function newEntry() {
 .topic__name {
   overflow-wrap: anywhere;
 }
+/* Portal theme (assets/portal.css): the spine lights up in the primary gradient. */
+:root[data-theme='portal'] .topic:hover .topic__spine,
+:root[data-theme='portal'] .topic:focus-visible .topic__spine {
+  background: var(--gradient-primary);
+}
 </style>

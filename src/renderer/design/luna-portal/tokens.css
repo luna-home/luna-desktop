@@ -1,0 +1,88 @@
+/*
+ * Luna Portal tokens (look of kuckelsberg.de). Copied from luna-portal `src/index.css`
+ * (@theme block) and `src/App.tsx` (sky); see README.md. Plain custom properties, no Tailwind
+ * utilities: the app code keeps using the Luna Console classes, assets/portal.css re-skins them.
+ */
+:root {
+  --font-portal-display: 'Orbitron Variable', 'Orbitron', system-ui, sans-serif;
+  --font-portal-sans: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
+
+  --color-luna-bg: #04050a;
+  --color-luna-text: #e6ecfa;
+  --color-luna-bright: #eaf1ff;
+  --color-luna-muted: #8494b8;
+  --color-luna-dim: #5b7099;
+  --color-luna-subtle: #9fb0d0;
+  --color-luna-link: #8fbcff;
+  --color-luna-link-hover: #bbd4ff;
+
+  --color-luna-online: #00ff88;
+  --color-luna-warning: #ffb800;
+  --color-luna-offline: #ff4466;
+
+  --color-luna-blue: #2e7bff;
+  --color-luna-cyan: #38e1ff;
+  /* Icon tints of the service cards (luna-portal src/data/services.ts). */
+  --color-luna-orange: #ff952e;
+  --color-luna-green: #5eea8d;
+  /* Third glow of the sky (App.tsx), used as an accent for a fourth service colour. */
+  --color-luna-violet: #8c6bff;
+
+  /* Glass: surfaces and their hairline borders. */
+  --glass-fill: rgba(255, 255, 255, 0.04);
+  --glass-fill-strong: rgba(255, 255, 255, 0.07);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-border-strong: rgba(255, 255, 255, 0.16);
+  --glass-blur: 22px;
+  --glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  --radius-card: 18px;
+  --radius-icon: 15px;
+
+  --gradient-primary: linear-gradient(135deg, var(--color-luna-blue), var(--color-luna-cyan));
+  --glow-primary: 0 0 22px rgba(46, 123, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  --glow-card-hover: 0 18px 50px rgba(46, 123, 255, 0.18);
+
+  --sky-glow:
+    radial-gradient(1100px 640px at 50% -8%, rgba(46, 123, 255, 0.18), transparent 60%),
+    radial-gradient(900px 560px at 88% 8%, rgba(56, 225, 255, 0.09), transparent 55%),
+    radial-gradient(760px 520px at 6% 24%, rgba(120, 90, 255, 0.08), transparent 60%);
+  --sky-stars:
+    radial-gradient(1.4px 1.4px at 12% 22%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 78% 14%, #cfe0ff, transparent),
+    radial-gradient(1px 1px at 40% 60%, #fff, transparent),
+    radial-gradient(1.6px 1.6px at 62% 78%, #dfe9ff, transparent),
+    radial-gradient(1px 1px at 88% 52%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 24% 82%, #bcd4ff, transparent),
+    radial-gradient(1px 1px at 52% 30%, #fff, transparent),
+    radial-gradient(1.3px 1.3px at 8% 68%, #fff, transparent);
+}
+
+@keyframes lunaFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+@keyframes lunaPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(0.82);
+  }
+}
+@keyframes lunaDrift {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(-60px, 40px);
+  }
+}

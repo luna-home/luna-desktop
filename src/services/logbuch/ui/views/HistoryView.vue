@@ -128,7 +128,9 @@ function press(id: string) {
               {{ lt('fields.source') }}
               <span class="lc-text-cream">{{ sourceLabel(latest.source) }}</span>
             </span>
-            <span v-if="closed" class="entry__done lc-type-code">{{ lt('history.done') }}</span>
+            <span v-if="closed" class="entry__done lc-bg-mauve lc-type-code">{{
+              lt('history.done')
+            }}</span>
           </div>
           <EntryFields :entry="latest" />
         </div>
@@ -144,7 +146,7 @@ function press(id: string) {
                 <time :datetime="entry.ts" class="lc-type-status lc-text-orange lc-tabular">
                   {{ format.realTime(entry.ts) }}
                 </time>
-                <span v-if="entry.kind === 'done'" class="entry__done lc-type-code">
+                <span v-if="entry.kind === 'done'" class="entry__done lc-bg-mauve lc-type-code">
                   {{ lt('history.done') }}
                 </span>
                 <span class="entry__line lc-type-status lc-text-cream lc-verbatim">
@@ -240,11 +242,14 @@ details[open] .entry__line {
   gap: var(--space-1-5);
   margin: var(--space-1-5) 0 var(--space-2-5) var(--space-5);
 }
-/* Done marker: ink on a mauve pill. */
+/* Done marker: ink on a mauve pill (lc-bg-mauve). */
 .entry__done {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
-  background: var(--color-lcars-mauve);
   color: var(--color-lcars-ink);
+}
+/* Portal theme (assets/portal.css): the spine of the current entry in the primary gradient. */
+:root[data-theme='portal'] .current__spine {
+  background: var(--gradient-primary);
 }
 </style>
