@@ -4,7 +4,8 @@
       "Bash(logbuch merk:*)",
       "Bash(logbuch fertig:*)",
       "Bash(logbuch wo:*)",
-      "Bash(logbuch zeig:*)"
+      "Bash(logbuch zeig:*)",
+      "Bash(logbuch recaps:*)"
     ]
   },
   "hooks": {
@@ -22,6 +23,11 @@
     "SessionEnd": [
       {
         "hooks": [{ "type": "command", "command": "logbuch hook session-end" }]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [{ "type": "command", "command": "logbuch hook user-prompt-submit", "timeout": 10 }]
       }
     ],
     "Stop": [

@@ -33,6 +33,16 @@ CREATE TABLE IF NOT EXISTS pins (
     ts TEXT NOT NULL,
     PRIMARY KEY (project, topic)
 );
+CREATE TABLE IF NOT EXISTS recaps (
+    uuid TEXT PRIMARY KEY,               -- uuid of the transcript line, so reading is idempotent
+    ts TEXT NOT NULL,
+    project TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    branch TEXT,
+    cwd TEXT,
+    text TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS recaps_project ON recaps (project, ts);
 `
 
 export const BUSY_TIMEOUT_MS = 10_000

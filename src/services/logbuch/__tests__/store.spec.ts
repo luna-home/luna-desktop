@@ -35,8 +35,11 @@ describe('LogbuchStore', () => {
       'entries',
       'entries_topic',
       'pins',
+      'recaps',
+      'recaps_project',
       'sqlite_autoindex_pins_1',
       'sqlite_autoindex_pins_2',
+      'sqlite_autoindex_recaps_1',
     ])
     expect(db.prepare('PRAGMA journal_mode').get()?.journal_mode).toBe('delete')
     db.close()

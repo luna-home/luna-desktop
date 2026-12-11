@@ -154,6 +154,70 @@ class LogbuchTest(unittest.TestCase):
                 self.lb.hook_session_end(data)
             self.assertEqual(spawn.called, expected, data)
 
+    RECAP = ("Wir bauen M1, das Segelschiff, und ich habe gerade die Drehträgheit eingebaut. Als"
+             " Nächstes stellst du `turnResponseTime` in `flagship.json` mit F6 ein.")
+
+    def write_transcript(self, name="s1.jsonl", recaps=(("u1", RECAP),)):
+        path = Path(self.tmp.name) / name
+        lines = [json.dumps({"type": "user", "message": {"content": "away_summary"}}),
+                 json.dumps({"type": "system", "subtype": "compact_boundary", "uuid": "c"}),
+                 '{"type": "system", "subtype": "away_summary", kaputt']
+        for uuid, text in recaps:
+            lines.append(json.dumps({
+                "type": "system", "subtype": "away_summary", "uuid": uuid,
+                "content": f"{text} (disable recaps in /config)",
+                "timestamp": "2026-10-28T09:41:14.221Z", "sessionId": "s1",
+                "cwd": "/x/sail-and-explore", "gitBranch": "m1-sailing-ship"}, ensure_ascii=False))
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return path
+
+    def recaps(self):
+        with self.lb.connect() as con:
+            return con.execute("SELECT * FROM recaps ORDER BY ts").fetchall()
+
+    def test_recaps_are_stored_verbatim_without_the_hint_and_only_once(self):
+        path = self.write_transcript()
+        self.assertEqual(self.lb.collect_recaps(path), 1)
+        self.assertEqual(self.lb.collect_recaps(path), 0)
+        [row] = self.recaps()
+        self.assertEqual(row["text"], self.RECAP)
+        self.assertEqual((row["uuid"], row["session_id"], row["branch"], row["project"]),
+                         ("u1", "s1", "m1-sailing-ship", "sail-and-explore"))
+        ts = datetime.fromisoformat(row["ts"])
+        self.assertEqual(ts, datetime(2026, 10, 28, 9, 41, 14, tzinfo=timezone.utc))
+        self.assertEqual(ts.utcoffset(), datetime(2026, 10, 28).astimezone().utcoffset())
+
+    def test_user_prompt_submit_collects_recaps_silently(self):
+        data = {"session_id": "s1", "transcript_path": str(self.write_transcript()),
+                "cwd": self.tmp.name}
+        with mock.patch("sys.stdin", io.StringIO(json.dumps(data))):
+            out = self.run_cli("hook", "user-prompt-submit")
+        self.assertEqual(out, "")
+        self.assertEqual(len(self.recaps()), 1)
+
+    def test_session_end_collects_recaps_even_on_resume(self):
+        path = self.write_transcript()
+        with mock.patch.object(self.lb, "spawn_summarizer") as spawn:
+            self.lb.hook_session_end({"reason": "resume", "transcript_path": str(path)})
+        spawn.assert_not_called()
+        self.assertEqual(len(self.recaps()), 1)
+
+    def test_recaps_einlesen_scans_all_transcripts_and_lists_them(self):
+        home = Path(self.tmp.name)
+        self.write_transcript("a.jsonl", [("u1", "Erster.")])
+        self.write_transcript("b.jsonl", [("u2", "Zweiter."), ("u1", "Erster.")])
+        projects = home / "projects" / "p"
+        projects.mkdir(parents=True)
+        for name in ("a.jsonl", "b.jsonl"):
+            (home / name).rename(projects / name)
+        with mock.patch.object(self.lb, "TRANSCRIPTS_DIR", home / "projects"):
+            self.assertIn("2 neu aus 2 Transkripten", self.run_cli("recaps", "--einlesen"))
+            self.assertIn("0 neu", self.run_cli("recaps", "--einlesen"))
+        out = self.run_cli("recaps", "--projekt", "sail-and-explore")
+        self.assertIn("m1-sailing-ship", out)
+        self.assertIn("  Erster.", out)
+        self.assertIn("Keine Recaps", self.run_cli("recaps", "--projekt", "anderes"))
+
     def test_parse_claude_output(self):
         entry = {"relevant": True, "topic": "T", "status": "S"}
         self.assertEqual(self.lb.parse_claude_output(json.dumps({"structured_output": entry})), entry)
