@@ -1,7 +1,8 @@
-# Tricorder
+# LUNA Desktop
 
-Luna-Desktop-Client für macOS und Windows, gebaut mit Electron, Vue 3 und dem Designsystem
-Luna Console. Der Tricorder ist eine Plattform für fest eingebaute **Client-Dienste**:
+Luna-Desktop-Client für macOS, Windows und Linux, gebaut mit Electron, Vue 3 und dem
+Designsystem Luna Console (bis Version 1.0.x hieß die App „Tricorder“). LUNA Desktop ist eine
+Plattform für fest eingebaute **Client-Dienste**:
 
 - **lokale Werkzeuge**, zuerst `logbuch`: das Arbeitsprotokoll, das die Claude-Code-Hooks
   befüllen („wo war ich?“), mit eigenen Einträgen aus der App heraus;
@@ -46,8 +47,9 @@ Was `pnpm dev` tut:
   Electron neu.
 - Logs von Main und Diensten sowie Warnungen und Fehler des Renderers (auch Vue-Warnungen)
   erscheinen im Terminal.
-- Einstellungen und Logs liegen in einem eigenen Ordner `<appData>/Tricorder Dev`
-  (macOS: `~/Library/Application Support/Tricorder Dev`), getrennt von einer installierten App.
+- Einstellungen und Logs liegen in einem eigenen Ordner `<appData>/LUNA Desktop Dev`
+  (macOS: `~/Library/Application Support/LUNA Desktop Dev`), getrennt von einer installierten
+  App. Beim ersten Start übernimmt er einmal die `settings.json` aus `Tricorder Dev`.
 - Das Fenster zu schließen beendet die App nicht (sie lebt im Tray weiter); Beenden mit Cmd+Q,
   über das Tray-Menü oder Ctrl+C im Terminal.
 
@@ -89,7 +91,7 @@ Python-CLI: `python3 -m unittest discover -s tests`.
 | Variable | Bedeutung |
 | --- | --- |
 | `LOGBUCH_DB` | Absoluter Pfad der Logbuch-Datenbank; überschreibt die Einstellung in der App. Ohne: `~/.logbuch/logbuch.db` |
-| `TRICORDER_USER_DATA` | Absoluter Pfad des userData-Ordners (Einstellungen, Logs). Ohne: `Tricorder Dev` im Dev-Lauf, sonst Electrons Standard |
+| `TRICORDER_USER_DATA` | Absoluter Pfad des userData-Ordners (Einstellungen, Logs). Ohne: `LUNA Desktop Dev` im Dev-Lauf, sonst Electrons Standard (`LUNA Desktop`) |
 
 Beide werden beim Start geprüft (`src/main/app-env.ts`); ein relativer Pfad beendet die App mit
 einer lesbaren Fehlermeldung.
