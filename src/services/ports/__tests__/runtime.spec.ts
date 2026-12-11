@@ -3,6 +3,7 @@ import { createSocket } from 'node:dgram'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { AuthRequiredError } from '@shared/auth'
 import type { ServiceContext } from '@shared/define-service'
 import type { SettableServiceState, StatusReason } from '@shared/service'
 
@@ -24,6 +25,11 @@ function fakeContext() {
     emit() {},
     settings: { get: () => ({}), set: async () => ({}), onChange: () => () => {} },
     secrets: { available: () => false, get: async () => undefined, set: async () => {} },
+    auth: {
+      user: () => null,
+      accessToken: () => Promise.reject(new AuthRequiredError()),
+      onChange: () => () => {},
+    },
     status: {
       set(state, reason) {
         statuses.push({ state, reason })
@@ -57,16 +63,16 @@ describe('startPorts', () => {
 
   it('is unconfigured on other platforms', async () => {
     const { ctx, call, statuses } = fakeContext()
-    startPorts(ctx, { platform: 'linux', run: fixtureRunner })
+    startPorts(ctx, { platform: 'freebsd', run: fixtureRunner })
     expect(statuses).toEqual([
-      { state: 'unconfigured', reason: { code: 'unsupported', detail: 'linux' } },
+      { state: 'unconfigured', reason: { code: 'unsupported', detail: 'freebsd' } },
     ])
     await expect(call()).rejects.toThrow('unsupported platform')
   })
 })
 
 // Against the real socket table of this machine.
-describe.runIf(process.platform === 'darwin' || process.platform === 'win32')('live scan', () => {
+describe.runIf(['darwin', 'win32', 'linux'].includes(process.platform))('live scan', () => {
   const cleanups: (() => Promise<void>)[] = []
   afterEach(async () => {
     await Promise.all(cleanups.splice(0).map((cleanup) => cleanup()))
@@ -95,8 +101,8 @@ describe.runIf(process.platform === 'darwin' || process.platform === 'win32')('l
     const tcp = listeners.find((item) => item.protocol === 'tcp' && item.port === tcpPort)
     expect(tcp).toMatchObject({ pid: process.pid, addresses: ['127.0.0.1'], scope: 'loopback' })
     expect(tcp?.process).toBeTruthy()
-    // Path from ps on macOS; Windows has none.
-    expect(Boolean(tcp?.path)).toBe(process.platform === 'darwin')
+    // Path from ps (macOS) or /proc (Linux); Windows has none.
+    expect(Boolean(tcp?.path)).toBe(process.platform !== 'win32')
 
     const udp = listeners.find((item) => item.protocol === 'udp' && item.port === udpPort)
     expect(udp).toMatchObject({ pid: process.pid, scope: 'loopback' })

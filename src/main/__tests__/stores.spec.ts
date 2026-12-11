@@ -124,7 +124,7 @@ describe('ValidatedSection', () => {
 })
 
 describe('app settings', () => {
-  it('defaults autostart to off, validates, persists and applies changes', async () => {
+  it('defaults autostart to off and the console theme, validates, persists and applies changes', async () => {
     const ipc = new FakeIpc()
     const store = new SettingsStore(settingsPath(), silentLogger())
     const applyAutostart = vi.fn<(enabled: boolean) => void>()
@@ -133,7 +133,7 @@ describe('app settings', () => {
     expect(applyAutostart).toHaveBeenCalledWith(false)
     expect(await ipc.invoke(HOST_CHANNELS.appSettingsGet)).toEqual({
       ok: true,
-      data: { autostart: false },
+      data: { autostart: false, theme: 'console' },
     })
     expect(await ipc.invoke(HOST_CHANNELS.appSettingsSet, { autostart: 'ja' })).toMatchObject({
       ok: false,
@@ -143,16 +143,43 @@ describe('app settings', () => {
       ok: false,
       error: { code: 'invalid-input' },
     })
+    expect(await ipc.invoke(HOST_CHANNELS.appSettingsSet, { theme: 'lcars' })).toMatchObject({
+      ok: false,
+      error: { code: 'invalid-input' },
+    })
     expect(await ipc.invoke(HOST_CHANNELS.appSettingsSet, { autostart: true })).toEqual({
       ok: true,
-      data: { autostart: true },
+      data: { autostart: true, theme: 'console' },
     })
     expect(applyAutostart).toHaveBeenLastCalledWith(true)
     await ipc.invoke(HOST_CHANNELS.appSettingsSet, { autostart: true })
     expect(applyAutostart).toHaveBeenCalledTimes(2)
+    expect(await ipc.invoke(HOST_CHANNELS.appSettingsSet, { theme: 'portal' })).toEqual({
+      ok: true,
+      data: { autostart: true, theme: 'portal' },
+    })
+    // A theme change leaves the login item alone.
+    expect(applyAutostart).toHaveBeenCalledTimes(2)
+    expect(
+      await ipc.invoke(HOST_CHANNELS.appSettingsSet, { authIssuer: 'auth.example.org/realms/x' }),
+    ).toMatchObject({ ok: false, error: { code: 'invalid-input' } })
+    expect(
+      await ipc.invoke(HOST_CHANNELS.appSettingsSet, {
+        authIssuer: ' https://auth.example.org/realms/x/ ',
+      }),
+    ).toMatchObject({ ok: true, data: { authIssuer: 'https://auth.example.org/realms/x' } })
+    expect(await ipc.invoke(HOST_CHANNELS.appSettingsSet, { authIssuer: '' })).toEqual({
+      ok: true,
+      data: { autostart: true, theme: 'portal' },
+    })
 
     await store.flush()
-    expect(new SettingsStore(settingsPath(), silentLogger()).app()).toEqual({ autostart: true })
+    // The file keeps the input; an empty login server counts as unset.
+    expect(new SettingsStore(settingsPath(), silentLogger()).app()).toEqual({
+      autostart: true,
+      theme: 'portal',
+      authIssuer: '',
+    })
 
     app.dispose()
     expect(ipc.handlers.size).toBe(0)
@@ -235,6 +262,19 @@ describe('SecretStore', () => {
     )
     expect(secrets.available()).toBe(false)
     await expect(secrets.set('k', 'v')).rejects.toThrow(/not available/)
+  })
+
+  it('treats Linux without a keyring (basic_text) as no secure storage', async () => {
+    const withBackend = (backend: string) =>
+      new SecretStore(
+        secretsPath(),
+        { ...encryption(), getSelectedStorageBackend: () => backend },
+        silentLogger(),
+      ).forService('x')
+    expect(withBackend('gnome_libsecret').available()).toBe(true)
+    const plain = withBackend('basic_text')
+    expect(plain.available()).toBe(false)
+    await expect(plain.set('k', 'v')).rejects.toThrow(/not available/)
   })
 })
 

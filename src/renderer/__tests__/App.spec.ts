@@ -15,12 +15,12 @@ describe('App frame', () => {
   it('shows title, clock, status and a rail built from the registry', async () => {
     installBridge()
     const { wrapper } = await mountApp('/')
-    expect(wrapper.find('.lc-panel__title').text()).toBe('Tricorder')
+    expect(wrapper.find('.lc-panel__title').text()).toBe('LUNA Desktop')
     expect(wrapper.find('.lc-panel__clock').text()).toMatch(/^\d{2}:\d{2}$/)
     expect(wrapper.find('.lc-panel__date').text()).toMatch(/^\S+ \d{2}\.\d{2}\.\d{4}$/)
     expect(wrapper.find('.lc-status').attributes('data-state')).toBe('online')
     expect(wrapper.find('.lc-status').text()).toBe('Online')
-    expect(railLabels(wrapper)).toEqual(['Start', 'Logbuch', 'Ports'])
+    expect(railLabels(wrapper)).toEqual(['Start', 'Logbuch', 'Ports', 'Notizen'])
     expect(wrapper.find('.lc-nav[aria-current="page"]').text()).toBe('Start')
     expect(wrapper.find('.lc-panel').classes()).not.toContain('lc-red-alert')
   })
@@ -38,16 +38,16 @@ describe('App frame', () => {
   it('opens a service from its tile; the rail lists only START and the services', async () => {
     installBridge({ handlers: { 'logbuch.projects': () => [], 'logbuch.openTopics': () => [] } })
     const { wrapper, router } = await mountApp('/')
-    expect(railLabels(wrapper)).toEqual(['Start', 'Logbuch', 'Ports'])
+    expect(railLabels(wrapper)).toEqual(['Start', 'Logbuch', 'Ports', 'Notizen'])
     await wrapper.find('.lc-tile').trigger('click')
     await settle()
     expect(router.currentRoute.value.name).toBe('logbuch')
-    expect(railLabels(wrapper)).toEqual(['Start', 'Logbuch', 'Ports'])
+    expect(railLabels(wrapper)).toEqual(['Start', 'Logbuch', 'Ports', 'Notizen'])
     expect(wrapper.find('.lc-nav[aria-current="page"]').text()).toBe('Logbuch')
 
     await router.push('/logbuch/neu')
     await settle()
-    expect(railLabels(wrapper)).toEqual(['Start', 'Logbuch', 'Ports'])
+    expect(railLabels(wrapper)).toEqual(['Start', 'Logbuch', 'Ports', 'Notizen'])
     expect(wrapper.find('.lc-nav[aria-current="page"]').text()).toBe('Logbuch')
   })
 
@@ -175,6 +175,63 @@ describe('App frame', () => {
   it('renders in English', async () => {
     installBridge()
     const { wrapper } = await mountApp('/', 'en')
-    expect(railLabels(wrapper)).toEqual(['Home', 'Logbook', 'Ports'])
+    expect(railLabels(wrapper)).toEqual(['Home', 'Logbook', 'Ports', 'Notes'])
+  })
+})
+
+describe('portal theme', () => {
+  const portalNav = (wrapper: VueWrapper) =>
+    wrapper.findAll('.portal-shell__nav-item').map((nav) => nav.text())
+
+  it('swaps the frame for the portal shell with the same pages and status', async () => {
+    installBridge({ theme: 'portal' })
+    const { wrapper } = await mountApp('/')
+    expect(document.documentElement.dataset.theme).toBe('portal')
+    expect(wrapper.find('.lc-panel').exists()).toBe(false)
+    expect(wrapper.find('.portal-shell__title').text()).toBe('LUNA Desktop')
+    expect(wrapper.find('.portal-shell__clock').text()).toMatch(/^\d{2}:\d{2}$/)
+    expect(wrapper.find('.portal-shell__status').attributes('data-state')).toBe('online')
+    expect(portalNav(wrapper)).toEqual(['Start', 'Logbuch', 'Ports', 'Notizen'])
+    expect(wrapper.find('.portal-shell__nav-item[aria-current="page"]').text()).toBe('Start')
+  })
+
+  it('navigates from the header and keeps the current page marked', async () => {
+    installBridge({
+      theme: 'portal',
+      handlers: { 'logbuch.projects': () => [], 'logbuch.openTopics': () => [] },
+    })
+    const { wrapper, router } = await mountApp('/')
+    await button(wrapper, 'Logbuch').trigger('click')
+    await settle()
+    expect(router.currentRoute.value.name).toBe('logbuch')
+    expect(wrapper.find('.portal-shell__nav-item[aria-current="page"]').text()).toBe('Logbuch')
+  })
+
+  it('locks the navigation and marks the alert in red alert', async () => {
+    installBridge({
+      theme: 'portal',
+      services: serviceInfos('error', { code: 'failed', detail: 'boom' }),
+    })
+    const { wrapper } = await mountApp('/logbuch')
+    expect(wrapper.find('.portal-shell').attributes('data-mode')).toBe('red-alert')
+    expect(wrapper.find('.portal-shell__status').attributes('data-state')).toBe('offline')
+    expect(wrapper.find('.lc-notice--red').exists()).toBe(true)
+    expect(
+      wrapper
+        .findAll('.portal-shell__nav-item')
+        .every((nav) => nav.attributes('disabled') !== undefined),
+    ).toBe(true)
+  })
+
+  it('leaves dragging to the header pill on macOS', async () => {
+    installBridge({ theme: 'portal', platform: 'darwin' })
+    const { wrapper } = await mountApp('/')
+    expect(wrapper.find('.app-shell__drag').exists()).toBe(false)
+  })
+
+  it('falls back to the console look without a bridge', async () => {
+    const { wrapper } = await mountApp('/')
+    expect(document.documentElement.dataset.theme).toBe('console')
+    expect(wrapper.find('.lc-panel').exists()).toBe(true)
   })
 })

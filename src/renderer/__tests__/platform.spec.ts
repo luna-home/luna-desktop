@@ -13,10 +13,19 @@ import {
   serviceQueryKey,
   toPlain,
 } from '../platform/client'
+import { useAuthStore } from '../platform/auth'
 import { useServicesStore } from '../platform/status'
 import { useServiceEventSync } from '../platform/sync'
 import { useService } from '../platform/useService'
-import { Failure, installBridge, serviceInfos, settle, status, testPlugins } from './helpers'
+import {
+  authStatus,
+  Failure,
+  installBridge,
+  serviceInfos,
+  settle,
+  status,
+  testPlugins,
+} from './helpers'
 
 describe('createServiceClient', () => {
   it('invokes svc methods and unwraps the envelope', async () => {
@@ -220,5 +229,58 @@ describe('services store', () => {
     mock.pushStatus(status('logbuch', 'error'))
     expect(store.statusOf('logbuch')?.state).toBe('online')
     scope.stop()
+  })
+})
+
+describe('auth store', () => {
+  it('loads the status and follows pushes', async () => {
+    const mock = installBridge({ auth: authStatus({ state: 'signedOut' }) })
+    setActivePinia(createPinia())
+    const auth = useAuthStore()
+    await auth.load()
+    expect(auth.signedIn).toBe(false)
+    expect(auth.user).toBeUndefined()
+
+    mock.pushAuth(authStatus())
+    expect(auth.signedIn).toBe(true)
+    expect(auth.user).toMatchObject({ name: 'Patrick Kuckelsberg' })
+    mock.pushAuth(authStatus({ state: 'signedOut', reason: { code: 'expired' } }))
+    expect(auth.status).toMatchObject({ state: 'signedOut', reason: { code: 'expired' } })
+  })
+
+  it('logs in and out through the bridge', async () => {
+    const mock = installBridge({ auth: authStatus({ state: 'signedOut' }) })
+    setActivePinia(createPinia())
+    const auth = useAuthStore()
+    await auth.load()
+    expect(await auth.login()).toBe(true)
+    expect(mock.authLogin).toHaveBeenCalledOnce()
+    expect(auth.signedIn).toBe(true)
+    expect(await auth.logout()).toBe(true)
+    expect(auth.signedIn).toBe(false)
+  })
+
+  it('keeps the error of a refused call', async () => {
+    const mock = installBridge()
+    mock.authSetIssuer.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'invalid-input', message: 'authIssuer: must be an http(s) URL' },
+    })
+    setActivePinia(createPinia())
+    const auth = useAuthStore()
+    await auth.load()
+    expect(await auth.setIssuer('nope')).toBe(false)
+    expect(auth.error).toBeInstanceOf(ServiceCallError)
+    expect(auth.error).toMatchObject({ code: 'invalid-input' })
+    expect(auth.signedIn).toBe(true)
+  })
+
+  it('stays unknown without a bridge', async () => {
+    setActivePinia(createPinia())
+    const auth = useAuthStore()
+    await auth.load()
+    expect(auth.status).toBeUndefined()
+    expect(await auth.login()).toBe(false)
+    expect(auth.error).toBeInstanceOf(BridgeUnavailableError)
   })
 })

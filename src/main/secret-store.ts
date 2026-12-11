@@ -9,6 +9,8 @@ export interface Encryption {
   isEncryptionAvailable(): boolean
   encryptString(plain: string): Buffer
   decryptString(encrypted: Buffer): string
+  /** Linux only (absent elsewhere): the keyring Electron picked, `basic_text` without one. */
+  getSelectedStorageBackend?(): string
 }
 
 const fileSchema = z.record(z.string(), z.record(z.string(), z.string()))
@@ -43,7 +45,7 @@ export class SecretStore {
   /** The secrets of one service, as handed to its `ServiceContext`. */
   forService(id: string): ServiceSecrets {
     return {
-      available: () => this.encryption.isEncryptionAvailable(),
+      available: () => this.secure(),
       get: async (key) => {
         const stored = this.data[id]?.[key]
         if (stored === undefined) return undefined
@@ -59,7 +61,7 @@ export class SecretStore {
         if (value === undefined) {
           delete section[key]
         } else {
-          if (!this.encryption.isEncryptionAvailable()) {
+          if (!this.secure()) {
             throw new Error('secure storage is not available on this system')
           }
           section[key] = this.encryption.encryptString(value).toString('base64')
@@ -69,6 +71,25 @@ export class SecretStore {
         await this.enqueue(() => writeJsonFileAtomic(this.path, snapshot))
       },
     }
+  }
+
+  /**
+   * Secrets of the app itself (the login), in their own section `@app`: the `@` keeps it apart
+   * from every service id.
+   */
+  forApp(): ServiceSecrets {
+    return this.forService('@app')
+  }
+
+  /**
+   * Linux without a keyring: Electron falls back to `basic_text`, a fixed key built into
+   * Chromium, which is as good as plain text. That counts as no secure storage. Electron 45
+   * already reports `isEncryptionAvailable() === false` there (checked in debian:bookworm);
+   * the backend check keeps it that way should a later Electron change it.
+   */
+  private secure(): boolean {
+    if (!this.encryption.isEncryptionAvailable()) return false
+    return this.encryption.getSelectedStorageBackend?.() !== 'basic_text'
   }
 
   flush(): Promise<void> {

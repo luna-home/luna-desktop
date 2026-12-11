@@ -10,7 +10,8 @@ import { LcCommandTile, LcReadout } from '../design/luna-console/vue'
 import { useServicesStore } from '../platform/status'
 import { serviceUiIds } from '../router/services'
 
-// Start page: one command tile per service, and its live status.
+// Start page: one command tile per service and its live status. The look is chosen in the
+// avatar menu (AccountMenu).
 const { t } = useI18n()
 const router = useRouter()
 const store = useServicesStore()

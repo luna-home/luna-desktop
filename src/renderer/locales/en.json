@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Tricorder"
+    "title": "LUNA Desktop"
   },
   "nav": {
     "home": "Home"
@@ -9,6 +9,10 @@
     "title": "Home",
     "services": "Services",
     "status": "Status"
+  },
+  "theme": {
+    "console": "Console",
+    "portal": "Portal"
   },
   "status": {
     "online": "Online",
@@ -86,5 +90,57 @@
     "unavailable": "Service not running",
     "failed": "The service reports an error",
     "unknown": "Unknown error"
+  },
+  "auth": {
+    "page": {
+      "done": "Signed in. You can close this window.",
+      "failed": "Sign-in failed. Sign in again in LUNA Desktop."
+    },
+    "login": {
+      "title": "Sign in",
+      "intro": "LUNA Desktop shows your data once you are signed in",
+      "action": "Sign in",
+      "again": "Open browser again",
+      "pending": "Browser opened: finish signing in there",
+      "server": "Login server",
+      "serverHint": "Address of the realm, e.g. https://auth.example.org/realms/luna",
+      "source": {
+        "env": "from LUNA_AUTH_ISSUER",
+        "settings": "from the settings",
+        "build": "default"
+      },
+      "save": "Save",
+      "changeServer": "Change server",
+      "invalidServer": "Only an http(s) address without query",
+      "noKeyring": "No keyring: the login only lasts until the app quits"
+    },
+    "reasons": {
+      "issuerMissing": {
+        "title": "Login server missing",
+        "cause": "Neither LUNA_AUTH_ISSUER nor a setting nor a default names a login server",
+        "fix": "Enter the address of the login server, then save"
+      },
+      "issuerUnreachable": {
+        "title": "Login server unreachable",
+        "cause": "The login server does not answer: check the network, then sign in again"
+      },
+      "loginFailed": {
+        "title": "Sign-in not completed",
+        "cause": "The login server refused the sign-in or it was cancelled: sign in again"
+      },
+      "loginTimeout": {
+        "title": "Sign-in not completed",
+        "cause": "No sign-in happened in the browser for 5 minutes: sign in again"
+      },
+      "expired": {
+        "title": "Login expired",
+        "cause": "The login server no longer knows this login: sign in again"
+      }
+    }
+  },
+  "account": {
+    "design": "Design",
+    "designFailed": "Design not saved",
+    "logout": "Sign out"
   }
 }

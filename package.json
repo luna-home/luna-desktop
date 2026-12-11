@@ -1,9 +1,11 @@
 {
-  "name": "tricorder",
-  "version": "1.0.0",
+  "name": "luna-desktop",
+  "productName": "LUNA Desktop",
+  "version": "1.1.0",
   "private": true,
-  "description": "Tricorder: Luna-Desktop-Client mit eingebauten Client-Diensten",
+  "description": "LUNA Desktop: Luna-Desktop-Client mit eingebauten Client-Diensten",
   "author": "Patrick Kuckelsberg",
+  "desktopName": "luna-desktop.desktop",
   "main": "./out/main/index.js",
   "scripts": {
     "postinstall": "install-electron",
@@ -21,9 +23,13 @@
     "test:watch": "vitest",
     "test:e2e": "electron-vite build && playwright test",
     "build:mac": "electron-vite build && electron-builder --mac",
-    "build:win": "electron-vite build && electron-builder --win"
+    "build:win": "electron-vite build && electron-builder --win",
+    "build:linux": "electron-vite build && electron-builder --linux",
+    "build:all": "electron-vite build && electron-builder --mac --win --linux"
   },
   "dependencies": {
+    "@fontsource-variable/orbitron": "^5.3.0",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
@@ -58,6 +64,7 @@
     "vite": "^8.2.2",
     "vitest": "^4.1.11",
     "vue": "^3.5.42",
+    "vue-draggable-plus": "^0.6.1",
     "vue-eslint-parser": "^10.4.1",
     "vue-i18n": "^11.4.13",
     "vue-router": "^5.3.1",

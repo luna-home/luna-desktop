@@ -4,9 +4,10 @@ import { join } from 'node:path'
 
 import { vi } from 'vitest'
 
+import { AuthRequiredError, type AuthUser } from '@shared/auth'
 import type { ServiceLogger, ServiceSecrets } from '@shared/define-service'
 
-import type { HostDeps, IpcRegistrar } from '../service-host'
+import type { HostAuth, HostDeps, IpcRegistrar } from '../service-host'
 import { SettingsStore } from '../settings-store'
 
 /** In-memory `ipcMain`: `invoke` calls the registered handler like a renderer would. */
@@ -48,6 +49,35 @@ const noSecrets: ServiceSecrets = {
   },
 }
 
+/** The app's login for host tests: signed out until `signIn`, tokens count up. */
+export function fakeAuth() {
+  let user: AuthUser | null = null
+  let issued = 0
+  const listeners = new Set<(user: AuthUser | null) => void>()
+  const set = (next: AuthUser | null) => {
+    user = next
+    for (const listener of listeners) listener(user)
+  }
+  const auth: HostAuth = {
+    currentUser: () => user,
+    accessToken: async () => {
+      if (!user) throw new AuthRequiredError()
+      return `token-${++issued}`
+    },
+    onUserChange: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+  return {
+    auth,
+    listeners,
+    signIn: (next: Partial<AuthUser> = {}) =>
+      set({ sub: 'u1', name: 'Ada Lovelace', username: 'ada', email: null, ...next }),
+    signOut: () => set(null),
+  }
+}
+
 export function fakeDeps(dir: string) {
   const ipc = new FakeIpc()
   const broadcast = vi.fn<HostDeps['broadcast']>()
@@ -61,13 +91,15 @@ export function fakeDeps(dir: string) {
     return created
   }
   const settings = new SettingsStore(join(dir, 'settings.json'), logger('settings'))
+  const auth = fakeAuth()
   const deps: HostDeps = {
     ipc,
     broadcast,
     settings,
     secrets: () => noSecrets,
+    auth: auth.auth,
     notify,
     logger,
   }
-  return { deps, ipc, broadcast, notify, settings, logger }
+  return { deps, ipc, broadcast, notify, settings, logger, auth }
 }

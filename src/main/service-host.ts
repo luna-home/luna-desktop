@@ -8,6 +8,7 @@
 import { z } from 'zod'
 
 import type { ServiceContract } from '@shared/contract'
+import type { AuthUser } from '@shared/auth'
 import type {
   Dispose,
   MethodHandler,
@@ -39,6 +40,13 @@ import {
   type SettingsStore,
 } from './settings-store'
 
+/** The app's login as the host needs it (`AuthSession` in production). */
+export interface HostAuth {
+  currentUser(): AuthUser | null
+  accessToken(options?: { force?: boolean }): Promise<string>
+  onUserChange(listener: (user: AuthUser | null) => void): Dispose
+}
+
 /** `ipcMain.handle` / `removeHandler`, reduced to what the host uses. */
 export interface IpcRegistrar {
   handle(channel: string, listener: (event: unknown, ...args: unknown[]) => unknown): void
@@ -51,6 +59,7 @@ export interface HostDeps {
   broadcast(channel: string, payload?: unknown): void
   settings: SettingsStore
   secrets(serviceId: string): ServiceSecrets
+  auth: HostAuth
   notify(title: string, body: string): void
   logger(name: string): ServiceLogger
   /** Rejects IPC calls from frames that are not the app's own renderer. Default: accept all. */
@@ -389,6 +398,17 @@ export class ServiceHost {
       },
 
       secrets: this.deps.secrets(id),
+
+      auth: {
+        user: () => this.deps.auth.currentUser(),
+        accessToken: (options) => this.deps.auth.accessToken(options),
+        onChange: (listener) =>
+          track(
+            this.deps.auth.onUserChange((user) => {
+              if (!runtime.dead) safely(log, 'auth listener', () => listener(user))
+            }),
+          ),
+      },
 
       status: {
         set: (state, reason) => {

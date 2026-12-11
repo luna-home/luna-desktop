@@ -5,18 +5,23 @@ import { afterEach, vi, type Mock } from 'vitest'
 import type { Component, Plugin } from 'vue'
 import { createMemoryHistory, type Router } from 'vue-router'
 
-import type { TricorderBridge } from '@shared/api'
+import type { AuthBridge, TricorderBridge } from '@shared/api'
+import type { AuthStatus, AuthUser } from '@shared/auth'
 import type { IpcResult, ServiceErrorCode } from '@shared/ipc'
 import type { ServiceInfo, ServiceState, ServiceStatus, StatusReason } from '@shared/service'
+import type { Theme } from '@shared/theme'
 import { registry } from '@services/registry'
 
 import App from '../App.vue'
 import { createAppI18n, type Locale } from '../i18n'
+import { useAuthStore } from '../platform/auth'
+import { useThemeStore } from '../platform/theme'
 import { createAppRouter } from '../router'
 
 enableAutoUnmount(afterEach)
 afterEach(() => {
   delete (globalThis as { tricorder?: unknown }).tricorder
+  delete document.documentElement.dataset.theme
 })
 
 /** A handler result that the mock bridge turns into a failed envelope. */
@@ -30,10 +35,36 @@ export class Failure {
 export type Handler = (args: unknown) => unknown
 type AppSettingsApi = TricorderBridge['settings']['app']
 
+export const TEST_USER: AuthUser = {
+  sub: 'u1',
+  name: 'Patrick Kuckelsberg',
+  username: 'pk',
+  email: 'pk@example.org',
+}
+
+/** An auth status; signed in as {@link TEST_USER} unless `over` says otherwise. */
+export function authStatus(over: Partial<AuthStatus> = {}): AuthStatus {
+  const state = over.state ?? 'signedIn'
+  return {
+    state,
+    ...(state === 'signedIn' ? { user: TEST_USER } : {}),
+    issuer: 'https://auth.example.org/realms/luna',
+    issuerSource: 'build',
+    persistent: true,
+    ...over,
+  }
+}
+
 export interface BridgeMock {
   bridge: TricorderBridge
   invoke: Mock<TricorderBridge['invoke']>
   settingsSet: Mock<TricorderBridge['settings']['set']>
+  appSettingsSet: Mock<AppSettingsApi['set']>
+  authLogin: Mock<AuthBridge['login']>
+  authLogout: Mock<AuthBridge['logout']>
+  authSetIssuer: Mock<AuthBridge['setIssuer']>
+  /** Pushes a login change, as `host:auth:changed` does. */
+  pushAuth(status: AuthStatus): void
   /** Pushes a service event to every subscribed listener. */
   emit(service: string, event: string, data?: unknown): void
   /** Pushes a status change, as `host:services:status` does. */
@@ -63,11 +94,22 @@ export function installBridge(
     handlers?: Record<string, Handler>
     services?: ServiceInfo[] | Error
     platform?: string
+    /** Stored `settings.app.theme`; `console` by default. */
+    theme?: Theme
+    /** Login at start; signed in as {@link TEST_USER} by default. */
+    auth?: AuthStatus
+    /** Status `auth.login()` resolves to; signed in by default. */
+    loginResult?: AuthStatus
   } = {},
 ): BridgeMock {
   const listeners = new Map<string, Set<(data: unknown) => void>>()
   const statusListeners = new Set<(status: ServiceStatus) => void>()
   const services = options.services ?? serviceInfos()
+  const theme = options.theme ?? 'console'
+  const appSettingsSet = vi.fn<AppSettingsApi['set']>(async (patch) => ({
+    ok: true,
+    data: { autostart: false, theme, ...patch },
+  }))
 
   const invoke = vi.fn<TricorderBridge['invoke']>(async (service, method, args) => {
     const handler = options.handlers?.[`${service}.${method}`]
@@ -83,6 +125,25 @@ export function installBridge(
       return { ok: false, error: { code: 'failed', message: (error as Error).message } }
     }
   })
+  let auth = options.auth ?? authStatus()
+  const authListeners = new Set<(status: AuthStatus) => void>()
+  const pushAuth = (next: AuthStatus) => {
+    auth = next
+    authListeners.forEach((listener) => listener(next))
+  }
+  const authLogin = vi.fn<AuthBridge['login']>(async () => {
+    pushAuth(options.loginResult ?? authStatus())
+    return { ok: true, data: auth }
+  })
+  const authLogout = vi.fn<AuthBridge['logout']>(async () => {
+    pushAuth(authStatus({ state: 'signedOut' }))
+    return { ok: true, data: auth }
+  })
+  const authSetIssuer = vi.fn<AuthBridge['setIssuer']>(async (url) => {
+    pushAuth({ ...auth, issuer: url, issuerSource: 'settings', reason: undefined })
+    return { ok: true, data: auth }
+  })
+
   const settingsSet = vi.fn<TricorderBridge['settings']['set']>(
     async (_service, patch): Promise<IpcResult<unknown>> => ({ ok: true, data: patch }),
   )
@@ -108,15 +169,25 @@ export function installBridge(
         return () => statusListeners.delete(listener)
       },
     },
+    auth: {
+      state: vi.fn<AuthBridge['state']>(async () => ({ ok: true, data: auth })),
+      login: authLogin,
+      logout: authLogout,
+      setIssuer: authSetIssuer,
+      onChange(listener) {
+        authListeners.add(listener)
+        return () => authListeners.delete(listener)
+      },
+    },
     settings: {
       get: vi.fn<TricorderBridge['settings']['get']>(async () => ({ ok: true, data: {} })),
       set: settingsSet,
       app: {
-        get: vi.fn<AppSettingsApi['get']>(async () => ({ ok: true, data: { autostart: false } })),
-        set: vi.fn<AppSettingsApi['set']>(async (patch) => ({
+        get: vi.fn<AppSettingsApi['get']>(async () => ({
           ok: true,
-          data: { autostart: false, ...patch },
+          data: { autostart: false, theme },
         })),
+        set: appSettingsSet,
       },
     },
   }
@@ -126,6 +197,11 @@ export function installBridge(
     bridge,
     invoke,
     settingsSet,
+    appSettingsSet,
+    authLogin,
+    authLogout,
+    authSetIssuer,
+    pushAuth,
     emit(service, event, data) {
       listeners.get(`${service}:${event}`)?.forEach((listener) => listener(data))
     },
@@ -147,19 +223,26 @@ export function createTestQueryClient() {
 /** Plugins for mounting a single component: i18n, pinia, vue-query. */
 export function testPlugins(locale: Locale = 'de') {
   const queryClient = createTestQueryClient()
+  const pinia = createPinia()
   return {
     queryClient,
-    plugins: [createAppI18n(locale), createPinia(), [VueQueryPlugin, { queryClient }]] as (
+    pinia,
+    plugins: [createAppI18n(locale), pinia, [VueQueryPlugin, { queryClient }]] as (
       Plugin | [Plugin, ...unknown[]]
     )[],
   }
 }
 
-/** Mounts the whole app (frame + router) at `path` and waits until it settled. */
+/**
+ * Mounts the whole app (frame + router) at `path` and waits until it settled. Loads theme and
+ * login from the bridge first, as main.ts does.
+ */
 export async function mountApp(path = '/', locale: Locale = 'de') {
   const router = createAppRouter(createMemoryHistory())
   await preloadRoutes(router)
-  const { queryClient, plugins } = testPlugins(locale)
+  const { queryClient, plugins, pinia } = testPlugins(locale)
+  await useThemeStore(pinia).load()
+  await useAuthStore(pinia).load()
   await router.push(path)
   await router.isReady()
   const wrapper = mount(App as Component, {
@@ -179,7 +262,11 @@ async function preloadRoutes(router: Router) {
     .filter((component): component is () => Promise<unknown> => typeof component === 'function')
   await Promise.all([...loaders.map((load) => load()), ...asyncComponents.map((load) => load())])
 }
-const asyncComponents = [() => import('@services/logbuch/ui/components/SetupNotice.vue')]
+const asyncComponents = [
+  () => import('@services/logbuch/ui/components/SetupNotice.vue'),
+  () => import('@services/notes/ui/components/SetupNotice.vue'),
+  () => import('@services/notes/ui/components/OfflineNotice.vue'),
+]
 
 /** Lets queries, lazy routes and async components resolve. */
 export async function settle() {

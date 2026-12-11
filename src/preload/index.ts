@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 
 import type { TricorderBridge } from '@shared/api'
+import type { AuthStatus } from '@shared/auth'
 // Only zod-free modules here: the sandboxed preload cannot load packages from node_modules.
 import {
   HOST_CHANNELS,
@@ -40,6 +41,13 @@ const api: TricorderBridge = {
   services: {
     list: () => ipcRenderer.invoke(HOST_CHANNELS.servicesList),
     onStatus: (listener) => subscribe<ServiceStatus>(HOST_CHANNELS.serviceStatus, listener),
+  },
+  auth: {
+    state: () => call(HOST_CHANNELS.authState),
+    login: () => call(HOST_CHANNELS.authLogin),
+    logout: () => call(HOST_CHANNELS.authLogout),
+    setIssuer: (url) => call(HOST_CHANNELS.authSetIssuer, url),
+    onChange: (listener) => subscribe<AuthStatus>(HOST_CHANNELS.authChanged, listener),
   },
   settings: {
     get: (service) => call(HOST_CHANNELS.settingsGet, service),

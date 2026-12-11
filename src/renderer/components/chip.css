@@ -42,7 +42,9 @@
 .lc-chip.lc-bg-inactive {
   color: var(--color-lcars-cream);
 }
-.lc-chip[aria-pressed='true'] {
+/* A toggle, or the checked choice of a menu (role menuitemradio). */
+.lc-chip[aria-pressed='true'],
+.lc-chip[aria-checked='true'] {
   background: var(--color-lcars-orange);
   color: var(--color-lcars-ink);
 }

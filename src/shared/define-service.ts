@@ -3,6 +3,7 @@
  * The default export of `src/services/<id>/main.ts`. The host (`src/main/service-host.ts`)
  * creates one {@link ServiceContext} per service and calls `setup(ctx)` once at app start.
  */
+import type { AuthUser } from './auth'
 import type {
   ArgsFor,
   EventData,
@@ -47,6 +48,24 @@ export interface ServiceSecrets {
   set(key: string, value: string | undefined): Promise<void>
 }
 
+/**
+ * The app's login, shared by every service. Services never log in themselves: the user signs in
+ * to the app, and a service only asks for the user and a token.
+ */
+export interface ServiceAuth {
+  /** The signed-in user (also offline, from the last login); null when signed out. */
+  user(): AuthUser | null
+  /**
+   * A valid access token for the APIs of this user (refreshed centrally, one refresh at a time;
+   * `force` skips the cached token, e.g. after a 401). Rejects with `AuthRequiredError` when
+   * nobody is signed in and with `AuthUnavailableError` when the login server is unreachable
+   * (both from `@shared/auth`).
+   */
+  accessToken(options?: { force?: boolean }): Promise<string>
+  /** Called when the user changes: sign in, sign out, another user. Not on a token refresh. */
+  onChange(listener: (user: AuthUser | null) => void): Dispose
+}
+
 /** Writes to `userData/logs/<id>.log`, prefixed with time, level and service id. */
 export interface ServiceLogger {
   info(message: string, ...details: unknown[]): void
@@ -67,6 +86,7 @@ export interface ServiceContext<C extends ServiceContract> {
   emit<K extends EventName<C>>(event: K, ...data: ArgsFor<EventData<C, K>>): void
   readonly settings: ServiceSettings<C>
   readonly secrets: ServiceSecrets
+  readonly auth: ServiceAuth
   readonly status: {
     /**
      * Feeds the status list, the tray and red/yellow alerts. `reason.code` is translated by the

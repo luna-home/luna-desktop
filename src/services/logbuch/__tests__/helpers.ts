@@ -12,6 +12,7 @@ import type {
   SettingsOf,
   SettingsPatch,
 } from '@shared/contract'
+import { AuthRequiredError } from '@shared/auth'
 import type { ServiceContext } from '@shared/define-service'
 import type { SettableServiceState, StatusReason } from '@shared/service'
 
@@ -77,6 +78,11 @@ export function fakeContext(initial: SettingsPatch<C> = {}) {
       available: () => false,
       get: async () => undefined,
       set: async () => {},
+    },
+    auth: {
+      user: () => null,
+      accessToken: () => Promise.reject(new AuthRequiredError()),
+      onChange: () => () => {},
     },
     status: {
       set(state, reason) {

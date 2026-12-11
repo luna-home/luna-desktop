@@ -27,6 +27,19 @@ export const HOST_CHANNELS = {
   appSettingsGet: 'host:app-settings:get',
   /** invoke `(patch)` -> `IpcResult<AppSettings>` after validating, saving and applying the merge. */
   appSettingsSet: 'host:app-settings:set',
+  /** invoke, no args -> `IpcResult<AuthStatus>`: the app's login. */
+  authState: 'host:auth:state',
+  /**
+   * invoke, no args -> `IpcResult<AuthStatus>` once the browser login ended. A failed login is
+   * not an error: the status is `signedOut` with a `reason`.
+   */
+  authLogin: 'host:auth:login',
+  /** invoke, no args -> `IpcResult<AuthStatus>` (signed out). */
+  authLogout: 'host:auth:logout',
+  /** invoke `(url)` -> `IpcResult<AuthStatus>` after saving the login server in the app settings. */
+  authSetIssuer: 'host:auth:set-issuer',
+  /** push, payload `AuthStatus`, sent on every change of the login. */
+  authChanged: 'host:auth:changed',
 } as const
 
 /**

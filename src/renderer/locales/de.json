@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Tricorder"
+    "title": "LUNA Desktop"
   },
   "nav": {
     "home": "Start"
@@ -9,6 +9,10 @@
     "title": "Start",
     "services": "Dienste",
     "status": "Status"
+  },
+  "theme": {
+    "console": "Konsole",
+    "portal": "Portal"
   },
   "status": {
     "online": "Online",
@@ -86,5 +90,57 @@
     "unavailable": "Dienst läuft nicht",
     "failed": "Dienst meldet einen Fehler",
     "unknown": "Unbekannter Fehler"
+  },
+  "auth": {
+    "page": {
+      "done": "Anmeldung abgeschlossen. Dieses Fenster kann geschlossen werden.",
+      "failed": "Anmeldung fehlgeschlagen. In LUNA Desktop erneut anmelden."
+    },
+    "login": {
+      "title": "Anmeldung",
+      "intro": "LUNA Desktop zeigt deine Daten erst nach der Anmeldung",
+      "action": "Anmelden",
+      "again": "Browser erneut öffnen",
+      "pending": "Browser geöffnet: Anmeldung dort abschließen",
+      "server": "Anmeldeserver",
+      "serverHint": "Adresse des Realms, z. B. https://auth.example.org/realms/luna",
+      "source": {
+        "env": "aus LUNA_AUTH_ISSUER",
+        "settings": "aus den Einstellungen",
+        "build": "Standard"
+      },
+      "save": "Speichern",
+      "changeServer": "Server ändern",
+      "invalidServer": "Nur eine http(s)-Adresse ohne Abfrage",
+      "noKeyring": "Kein Schlüsselbund: die Anmeldung gilt nur bis zum Beenden der App"
+    },
+    "reasons": {
+      "issuerMissing": {
+        "title": "Anmeldeserver fehlt",
+        "cause": "Weder LUNA_AUTH_ISSUER noch eine Einstellung noch ein Standard nennen einen Anmeldeserver",
+        "fix": "Adresse des Anmeldeservers eintragen, dann speichern"
+      },
+      "issuerUnreachable": {
+        "title": "Anmeldeserver nicht erreichbar",
+        "cause": "Der Anmeldeserver antwortet nicht: Netz prüfen, dann erneut anmelden"
+      },
+      "loginFailed": {
+        "title": "Anmeldung nicht abgeschlossen",
+        "cause": "Der Anmeldeserver hat die Anmeldung abgelehnt oder sie wurde abgebrochen: erneut anmelden"
+      },
+      "loginTimeout": {
+        "title": "Anmeldung nicht abgeschlossen",
+        "cause": "Im Browser kam 5 Minuten lang keine Anmeldung zustande: erneut anmelden"
+      },
+      "expired": {
+        "title": "Anmeldung abgelaufen",
+        "cause": "Der Anmeldeserver kennt diese Anmeldung nicht mehr: erneut anmelden"
+      }
+    }
+  },
+  "account": {
+    "design": "Design",
+    "designFailed": "Design nicht gespeichert",
+    "logout": "Abmelden"
   }
 }
